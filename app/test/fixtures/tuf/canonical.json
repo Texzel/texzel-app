@@ -1,0 +1,56 @@
+{
+ "cases": [
+  {
+   "json": "{\"a\": 1}",
+   "canonical_hex": "7b2261223a317d"
+  },
+  {
+   "json": "{\"b\": [1, 2, {\"z\": null, \"y\": true, \"x\": false}], \"a\": \"text\"}",
+   "canonical_hex": "7b2261223a2274657874222c2262223a5b312c322c7b2278223a66616c73652c2279223a747275652c227a223a6e756c6c7d5d7d"
+  },
+  {
+   "json": "{}",
+   "canonical_hex": "7b7d"
+  },
+  {
+   "json": "[]",
+   "canonical_hex": "5b5d"
+  },
+  {
+   "json": "{\"k\": [], \"j\": {}}",
+   "canonical_hex": "7b226a223a7b7d2c226b223a5b5d7d"
+  },
+  {
+   "json": "\"plain\"",
+   "canonical_hex": "22706c61696e22"
+  },
+  {
+   "json": "\"quote \\\" and backslash \\\\ and slash / and tab \\t and newline \\n\"",
+   "canonical_hex": "2271756f7465205c2220616e64206261636b736c617368205c5c20616e6420736c617368202f20616e6420746162200920616e64206e65776c696e65200a22"
+  },
+  {
+   "json": "\"caf\\u00e9 \\u20ac \\u00fc \\ud83d\\ude00\"",
+   "canonical_hex": "22636166c3a920e282ac20c3bc20f09f988022"
+  },
+  {
+   "json": "{\"\\u00e9\": 1, \"e\": 2, \"\\uffff\": 3, \"\\ud800\\udc00\": 4, \"\\ufb01\": 5}",
+   "canonical_hex": "7b2265223a322c22c3a9223a312c22efac81223a352c22efbfbf223a332c22f0908080223a347d"
+  },
+  {
+   "json": "{\"B\": 1, \"a\": 2, \"A\": 3, \"_\": 4, \"0\": 5}",
+   "canonical_hex": "7b2230223a352c2241223a332c2242223a312c225f223a342c2261223a327d"
+  },
+  {
+   "json": "[0, -1, 9007199254740993, -9007199254740993]",
+   "canonical_hex": "5b302c2d312c393030373139393235343734303939332c2d393030373139393235343734303939335d"
+  },
+  {
+   "json": "{\"nested\": {\"deep\": {\"deeper\": [[], [[]], {\"a\": []}]}}}",
+   "canonical_hex": "7b226e6573746564223a7b2264656570223a7b22646565706572223a5b5b5d2c5b5b5d5d2c7b2261223a5b5d7d5d7d7d7d"
+  },
+  {
+   "json": "\"\\u0000\\u001f\\u007f\\u0080\"",
+   "canonical_hex": "22001f7fc28022"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+# Strings that keep the product name as a bare word on purpose.
+# One entry per line: path (the end of the file path), TAB, text (a part of the string), TAB, reason.
+# An entry that matches nothing fails the lint test, so remove it when its line is gone.
+lib/brand/brand.dart	exzel	The brand source itself. This is the one place that writes the current name.
+lib/integrations/texzel/relay/relay_pairing.dart	texzel	Deep link scheme texzel://pair. A stable identifier.
+android/app/src/main/AndroidManifest.xml	texzel	Intent filter scheme for texzel://pair.
+android/app/src/main/kotlin/com/texzel/app/PairLinkChannel.kt	texzel	Deep link scheme check for texzel://pair.
+lib/integrations/connectors/texzel_server/ogg_opus.dart	texzel	Vendor field inside the OpusTags header of the upload stream. It is not shown to the owner. The phone, the tray and the firmware write the same bytes.
+lib/services/devices/firmware_kind.dart	texzel	Advertised names of recorder firmware start with Texzel. The name is only a hint, never proof.
+lib/integrations/texzel/relay/firmware_target.dart	texzel	The same custom field, read from the signed list for a firmware image. A stable identifier, never shown.
+lib/integrations/texzel/update/tuf/texzel_target.dart	texzel	The custom field name "texzel" in the signed targets list, written by the release tool (texzel-updates). A stable identifier, never shown.

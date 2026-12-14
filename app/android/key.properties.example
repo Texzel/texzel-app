@@ -1,0 +1,6 @@
+# Copy to key.properties (ignored), or use the TEXZEL_* environment variables (the old TEXZEL_* names also work).
+# Prefer a keystore outside this repository. Paths relative to android/app are allowed.
+storeFile=<path-to-private-keystore>
+keyAlias=texzel-upload
+storePassword=<local-store-password>
+keyPassword=<local-key-password>

@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texzel phone screens</title>
+<!--
+  Mock first. Every new phone screen is drawn here before it is built in Flutter,
+  with the tokens of the web design of Texzel: flat, near black, Inter only, dense, radius 6px at most, coral as
+  the one action colour, colour that carries meaning, counts in a pill, one section header.
+  The Flutter code in lib/pages/texzel/ uses the same names (texzel_ui.dart).
+-->
+<style>
+  :root {
+    --app:#0e0e10; --main:#141416; --raised:#1a1a1d; --pop:#1f1f23; --inset:#0f0f11;
+    --hover:rgba(255,255,255,.05); --selected:rgba(255,255,255,.085);
+    --border:rgba(255,255,255,.06); --border-strong:rgba(255,255,255,.10);
+    --text:#ededef; --text-2:#a8aab1; --text-3:#898c94;
+    --accent:#f0745f; --accent-deep:#bf432e; --accent-soft:rgba(240,116,95,.15);
+    --ok:#52c793; --warn:#ebb94e; --err:#f0746c; --proc:#86b6f6;
+    --chip-ok:rgba(63,178,127,.14); --chip-warn:rgba(224,168,58,.14); --chip-err:rgba(229,83,75,.14); --chip-proc:rgba(91,155,240,.15);
+    --pill:rgba(255,255,255,.075);
+    --sp1:#f28b6b; --sp2:#6fb3f2; --sp3:#e8c35a;
+  }
+  * { box-sizing:border-box; margin:0; }
+  body { background:#050506; color:var(--text); font:14px/1.35 Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums; padding:24px; }
+  h1.sheet { font-size:15px; font-weight:600; margin:0 0 16px; color:var(--text-2); }
+  .wall { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+  figure { width:390px; }
+  figcaption { color:var(--text-3); font-size:12px; margin:0 0 6px; }
+  .phone { width:390px; height:780px; background:var(--main); border:1px solid var(--border-strong); display:flex; flex-direction:column; overflow:hidden; position:relative; }
+  .status { height:24px; background:var(--app); color:var(--text-2); font-size:12px; display:flex; justify-content:space-between; align-items:center; padding:0 16px; flex:none; }
+  .bar { height:48px; background:var(--app); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:8px; padding:0 8px 0 16px; flex:none; }
+  .bar h2 { font-size:17px; font-weight:600; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar .sub { color:var(--text-3); font-size:12px; font-weight:400; margin-left:6px; }
+  .ib { min-width:36px; padding:0 8px; height:36px; display:grid; place-items:center; color:var(--text); background:var(--hover); border-radius:6px; font-size:16px; }
+  .body { flex:1; overflow:hidden; display:flex; flex-direction:column; min-height:0; }
+  .tabs { display:flex; height:40px; background:var(--app); border-bottom:1px solid var(--border); flex:none; }
+  .tabs div { flex:1; display:grid; place-items:center; color:var(--text-2); font-weight:500; border-bottom:2px solid transparent; }
+  .tabs .on { color:var(--text); border-bottom-color:var(--accent); }
+  .nav { height:52px; background:var(--app); border-top:1px solid var(--border); display:flex; flex:none; }
+  .nav div { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:11px; color:var(--text-2); }
+  .nav .on { color:var(--text); }
+  .nav i { font-style:normal; width:18px; height:18px; border-radius:4px; background:var(--text-3); }
+  .nav .on i { background:var(--accent); }
+  .sec { height:32px; display:flex; align-items:center; gap:8px; padding:0 16px; border-bottom:1px solid var(--border); font-weight:600; font-size:13px; background:var(--main); flex:none; }
+  .sec .act { margin-left:auto; color:var(--text-2); font-weight:500; }
+  .count { min-width:20px; height:18px; padding:0 6px; border-radius:9px; background:var(--pill); color:var(--text-2); font-size:11px; display:inline-grid; place-items:center; font-weight:500; }
+  .row { display:flex; gap:10px; padding:8px 16px; border-bottom:1px solid var(--border); min-height:52px; align-items:flex-start; }
+  .row .t { width:46px; flex:none; color:var(--text-2); font-size:12px; padding-top:2px; }
+  .row .m { flex:1; min-width:0; }
+  .row .ti { font-weight:500; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .s { color:var(--text-2); font-size:12px; margin-top:2px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .chip { height:18px; padding:0 6px; border-radius:4px; font-size:11px; display:inline-flex; align-items:center; font-weight:500; }
+  .chip.tag { background:#e9c9b8; color:#2a1710; }
+  .chip.tag2 { background:#c4d9ee; color:#10202e; }
+  .chip.lang { border:1px solid currentColor; background:transparent; }
+  .chip.ok { background:var(--chip-ok); color:var(--ok); }
+  .chip.proc { background:var(--chip-proc); color:var(--proc); }
+  .chip.err { background:var(--chip-err); color:var(--err); }
+  .chip.warn { background:var(--chip-warn); color:var(--warn); }
+  .btn { height:32px; padding:0 12px; border-radius:6px; background:var(--selected); color:var(--text); display:inline-flex; align-items:center; font-weight:500; }
+  .btn.primary { background:var(--accent-deep); color:#fff; }
+  .btn.block { display:flex; justify-content:center; width:100%; height:36px; }
+  .field { height:36px; border-radius:6px; background:var(--inset); border:1px solid var(--border-strong); padding:0 10px; display:flex; align-items:center; color:var(--text); }
+  .field.empty { color:var(--text-3); }
+  label.l { display:block; color:var(--text-2); font-size:12px; margin:12px 16px 4px; }
+  .pad { padding:0 16px; }
+  .note { color:var(--text-2); font-size:12px; padding:8px 16px; }
+  .res { display:flex; gap:8px; align-items:center; padding:8px 16px; font-weight:500; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); }
+  .dot.err { background:var(--err); } .dot.warn { background:var(--warn); }
+  .toggle { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--border); min-height:48px; }
+  .toggle .tx { flex:1; } .toggle .tx small { display:block; color:var(--text-2); font-size:12px; }
+  .sw { width:38px; height:22px; border-radius:11px; background:var(--selected); position:relative; flex:none; }
+  .sw::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:var(--text-2); }
+  .sw.on { background:var(--accent-deep); } .sw.on::after { left:19px; background:#fff; }
+  .seg { display:flex; height:32px; margin:0 16px; border:1px solid var(--border-strong); border-radius:6px; overflow:hidden; }
+  .seg div { flex:1; display:grid; place-items:center; color:var(--text-2); }
+  .seg .on { background:var(--selected); color:var(--text); }
+  .sheet { position:absolute; left:0; right:0; bottom:0; background:var(--pop); border-top:1px solid var(--border-strong); box-shadow:0 -8px 24px rgba(0,0,0,.6); padding:16px; }
+  .sheet h3 { font-size:15px; font-weight:600; }
+  .timer { font-size:34px; font-weight:600; margin:12px 0 4px; letter-spacing:.5px; }
+  .rec { display:flex; align-items:center; gap:8px; color:var(--text-2); }
+  .rec .dot { background:var(--accent); }
+  .wave { display:flex; align-items:center; gap:2px; height:36px; margin:12px 0; }
+  .wave b { width:3px; background:var(--accent); border-radius:1px; }
+  .player { height:56px; background:var(--app); border-top:1px solid var(--border); display:flex; align-items:center; gap:10px; padding:0 12px 0 16px; flex:none; }
+  .player .play { width:36px; height:36px; border-radius:6px; background:var(--accent-deep); color:#fff; display:grid; place-items:center; }
+  .player .bar2 { flex:1; height:4px; background:var(--pill); position:relative; }
+  .player .bar2 i { position:absolute; left:0; top:0; bottom:0; width:38%; background:var(--accent); }
+  .player .tm { color:var(--text-2); font-size:12px; width:96px; white-space:nowrap; text-align:right; }
+  .line { display:flex; gap:10px; padding:6px 16px; }
+  .line .tm { width:42px; flex:none; color:var(--text-3); font-size:12px; padding-top:1px; }
+  .line .who { font-size:12px; font-weight:600; margin-bottom:1px; display:flex; gap:6px; align-items:center; }
+  .line.mark { background:var(--accent-soft); }
+  .mrow { display:flex; align-items:center; gap:8px; padding:4px 16px; color:var(--accent); font-size:12px; font-weight:500; }
+  .mrow::before, .mrow::after { content:""; height:1px; background:var(--accent-soft); flex:1; }
+  .pt { display:flex; gap:10px; padding:6px 16px; }
+  .pt .tm { width:42px; flex:none; color:var(--text-3); font-size:12px; padding-top:1px; }
+  .task { display:flex; gap:10px; padding:6px 16px; align-items:flex-start; }
+  .box { width:16px; height:16px; border:1.5px solid var(--text-3); border-radius:4px; margin-top:2px; flex:none; }
+  .ans { padding:10px 16px; border-bottom:1px solid var(--border); }
+  .ans .q { color:var(--text-2); margin-bottom:4px; }
+  .src { display:flex; gap:8px; align-items:center; color:var(--text-2); font-size:12px; padding:2px 0; }
+  .composer { display:flex; gap:8px; padding:8px 12px; background:var(--app); border-top:1px solid var(--border); flex:none; }
+  .composer .field { flex:1; }
+  .toast { position:absolute; left:12px; right:12px; bottom:68px; background:var(--pop); border:1px solid var(--border-strong); border-radius:6px; padding:10px 12px; display:flex; gap:10px; align-items:center; box-shadow:0 8px 24px rgba(0,0,0,.6); }
+  .toast .btn { margin-left:auto; height:28px; }
+  .hl { background:rgba(240,116,95,.28); border-radius:2px; }
+  mark { color:inherit; }
+</style>
+</head>
+<body>
+<h1 class="sheet">Texzel phone screens: connection, Memo, Today, recording (Summary, Transcript, Translation, Ask), search, watch folders</h1>
+<div class="wall">
+
+<!-- 1. connection -->
+<figure>
+<figcaption>1. Settings, Integrations, Texzel server (connection, Test)</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Texzel server</h2><span class="chip ok">Enabled</span></div>
+  <div class="body">
+    <label class="l">Server address</label>
+    <div class="pad"><div class="field">https://texzel.example.com</div></div>
+    <label class="l">Token</label>
+    <div class="pad"><div class="field">mt_&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div></div>
+    <div class="note">Create a token in the web app, Settings, Security. It is shown once and kept in this phone's secure storage.</div>
+    <div class="pad" style="display:flex;gap:8px"><span class="btn">Test</span><span class="btn primary">Save</span></div>
+    <div class="res"><span class="dot"></span>Connected</div>
+    <div class="res" style="color:var(--text-2);font-weight:400"><span class="dot err"></span>Cannot reach the server<span style="margin-left:8px" class="dot warn"></span>The token is not accepted</div>
+    <div class="sec" style="margin-top:12px">Sending</div>
+    <div class="toggle"><div class="tx">Enabled<small>Use this server for uploads and passthrough</small></div><div class="sw on"></div></div>
+    <div class="toggle"><div class="tx">Auto-Upload<small>Send new recordings as they finish</small></div><div class="sw on"></div></div>
+    <div class="sec" style="margin-top:12px">Memo</div>
+    <div class="toggle"><div class="tx">Record a memo button<small>On the Recordings page</small></div><div class="sw on"></div></div>
+    <label class="l">Memo gesture</label>
+    <div class="seg"><div class="on">Tap to talk</div><div>Push to talk</div></div>
+    <div class="note">Tap to talk: tap, speak, tap. Push to talk: hold while speaking.</div>
+    <div class="sec" style="margin-top:12px">Watch folders <span class="count">2</span></div>
+    <div class="toggle"><div class="tx">Folders to import from<small>Pixel recordings, Call recorder</small></div><div style="color:var(--text-2)">&rsaquo;</div></div>
+  </div>
+</div>
+</figure>
+
+<!-- 2. memo -->
+<figure>
+<figcaption>2. Record a memo (sheet over Recordings), recording, then waiting for the server</figcaption>
+<div class="phone">
+  <div class="status"><span>10:02</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&#8226;</div><h2>Recordings</h2><div class="ib" style="background:var(--accent-deep);color:#fff">Memo</div></div>
+  <div class="body">
+    <div class="sec">Today <span class="count">6</span></div>
+    <div class="row"><div class="t">09:30</div><div class="m"><div class="ti">Standup with the team</div><div class="s">24 min <span class="chip ok">Sent</span></div></div></div>
+    <div class="row"><div class="t">08:12</div><div class="m"><div class="ti">Walk to the station</div><div class="s">3 min <span class="chip proc">Sending</span></div></div></div>
+  </div>
+  <div class="sheet">
+    <h3>Memo</h3>
+    <div class="rec"><span class="dot"></span>Recording. Tap again to send.</div>
+    <div class="timer">0:14</div>
+    <div class="wave"><b style="height:8px"></b><b style="height:16px"></b><b style="height:28px"></b><b style="height:20px"></b><b style="height:34px"></b><b style="height:12px"></b><b style="height:24px"></b><b style="height:30px"></b><b style="height:10px"></b><b style="height:18px"></b><b style="height:26px"></b><b style="height:14px"></b></div>
+    <span class="btn primary block">Stop and send</span>
+    <div class="note" style="padding:8px 0 0">Ends by itself at 60 s. The memo stays on this phone until the server confirms it.</div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption>2b. A memo the server has not confirmed after 2 minutes</figcaption>
+<div class="phone">
+  <div class="status"><span>10:05</span><span>No service</span></div>
+  <div class="bar"><div class="ib">&#8226;</div><h2>Recordings</h2><div class="ib" style="background:var(--accent-deep);color:#fff">Memo</div></div>
+  <div class="body">
+    <div class="sec">Waiting for the server <span class="count">1</span></div>
+    <div class="row"><div class="t">10:02</div><div class="m"><div class="ti">Memo at 10:02</div><div class="s">0:14 <span class="chip warn">Waiting for the server</span></div><div class="s">No network. Trying again every minute, and at once when the network changes. The memo is kept on this phone.</div></div></div>
+    <div class="sec" style="margin-top:12px">Memo not sent <span class="count">1</span></div>
+    <div class="row"><div class="t">09:48</div><div class="m"><div class="ti">Memo at 09:48</div><div class="s">0:09 <span class="chip err">Stopped</span></div><div class="s">The token is not accepted. Set up the connection again in Integrations.</div><div class="s"><span class="btn" style="height:28px">Send again</span></div></div></div>
+  </div>
+</div>
+</figure>
+
+<!-- 3. today -->
+<figure>
+<figcaption>3. Today (reads the server)</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><h2>Today<span class="sub">Tue 24 Nov</span></h2><div class="ib">&#8981;</div></div>
+  <div class="body">
+    <div class="sec">Tasks <span class="count">3</span><span class="act">All tasks</span></div>
+    <div class="task"><div class="box"></div><div>Send Dilani the revised quote<div style="color:var(--text-2);font-size:12px">From Standup with the team at 09:30</div></div></div>
+    <div class="task"><div class="box"></div><div>Book the dentist for Friday</div></div>
+    <div class="sec">Recordings <span class="count">4</span><span class="act">4 h 05 m</span></div>
+    <div class="row"><div class="t">09:30</div><div class="m"><div class="ti">Standup with the team</div><div class="s">24 min <span class="chip lang" style="color:var(--sp2)">EN</span><span class="chip tag">work</span></div></div></div>
+    <div class="row"><div class="t">08:12</div><div class="m"><div class="ti">Walk to the station</div><div class="s">3 min <span class="chip proc">Processing</span></div></div></div>
+    <div class="row"><div class="t">07:40</div><div class="m"><div class="ti">Breakfast with Amma</div><div class="s">41 min <span class="chip lang" style="color:var(--sp1)">TA</span><span class="chip tag2">family</span><span class="chip err">Failed</span></div></div></div>
+    <div class="row"><div class="t">06:55</div><div class="m"><div class="ti">Memo at 06:55</div><div class="s">0:12 <span class="chip ok">Memo</span></div></div></div>
+  </div>
+  <div class="nav"><div class="on"><i></i>Today</div><div><i></i>Search</div><div><i></i>More</div></div>
+</div>
+</figure>
+
+<!-- 4. recording summary -->
+<figure>
+<figcaption>4. Recording, Summary tab</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Standup with the team</h2><div class="ib">&#8942;</div></div>
+  <div class="tabs"><div class="on">Summary</div><div>Transcript</div><div>Translation</div><div>Ask</div></div>
+  <div class="body">
+    <div class="note" style="padding-top:10px">Tue 24 Nov, 09:30 to 09:54 &nbsp; <span class="chip lang" style="color:var(--sp2)">EN</span> <span class="chip tag">work</span></div>
+    <div class="pad" style="padding-bottom:8px;color:var(--text)">The team agreed to ship the connector on Thursday. Dilani needs the revised quote before then, and the review screens wait for the server work.</div>
+    <div class="sec">Key points <span class="count">3</span></div>
+    <div class="pt"><div class="tm">02:10</div><div>Connector ships Thursday</div></div>
+    <div class="pt"><div class="tm">11:42</div><div>The quote needs the new rate</div></div>
+    <div class="pt"><div class="tm">19:05</div><div>Review screens follow the server work</div></div>
+    <div class="sec">Tasks <span class="count">1</span></div>
+    <div class="task"><div class="box"></div><div>Send Dilani the revised quote<div style="color:var(--text-2);font-size:12px">Owner: you, due Wed 25 Nov</div></div></div>
+  </div>
+  <div class="player"><div class="play">&#9654;</div><div class="bar2"><i></i></div><div class="tm">09:12 / 24:00</div></div>
+</div>
+</figure>
+
+<!-- 5. transcript + mark -->
+<figure>
+<figcaption>5. Transcript tab, a press and hold marks a moment</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Standup with the team</h2><div class="ib">&#8942;</div></div>
+  <div class="tabs"><div>Summary</div><div class="on">Transcript</div><div>Translation</div><div>Ask</div></div>
+  <div class="body">
+    <div class="line"><div class="tm">00:04</div><div><div class="who" style="color:var(--sp1)">Nimal</div>Right, so the connector is done on the server side.</div></div>
+    <div class="line"><div class="tm">00:11</div><div><div class="who" style="color:var(--sp2)">Dilani</div>And the app side?</div></div>
+    <div class="line mark"><div class="tm">00:14</div><div><div class="who" style="color:var(--sp1)">Nimal</div>Thursday. That is the plan, we ship it Thursday.</div></div>
+    <div class="mrow">Marked at 00:14</div>
+    <div class="line"><div class="tm">00:21</div><div><div class="who" style="color:var(--sp2)">Dilani</div>I need the revised quote before then.</div></div>
+    <div class="line"><div class="tm">00:27</div><div><div class="who" style="color:var(--sp3)">Ruwan</div>I will send it tomorrow morning.</div></div>
+  </div>
+  <div class="toast"><span class="dot"></span>Marked at 00:14<span class="btn">Undo</span></div>
+  <div class="player"><div class="play">&#9654;</div><div class="bar2"><i></i></div><div class="tm">00:14 / 24:00</div></div>
+</div>
+</figure>
+
+<!-- 6. translation -->
+<figure>
+<figcaption>6. Translation tab</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Breakfast with Amma</h2><div class="ib">&#8942;</div></div>
+  <div class="tabs"><div>Summary</div><div>Transcript</div><div class="on">Translation</div><div>Ask</div></div>
+  <div class="body">
+    <div class="pad" style="padding-top:10px;padding-bottom:8px;display:flex;gap:8px;align-items:center"><span class="chip lang" style="color:var(--sp2)">English</span><span class="chip lang" style="color:var(--text-2)">Sinhala</span><span class="btn" style="margin-left:auto">Translate to</span></div>
+    <div class="sec">Summary</div>
+    <div class="pad" style="padding-top:8px;padding-bottom:8px">Breakfast with Amma. She asked about the trip to Kandy and the doctor's visit on Friday.</div>
+    <div class="sec">Transcript <span class="count">3</span></div>
+    <div class="line"><div class="tm">00:03</div><div><div style="color:var(--text)">Did you sleep well last night?</div><div style="color:var(--text-3);font-size:12px">&#2970;&#3009;&#2996;&#3021;&#2980;&#3016; &#2986;&#2995;&#3021;...</div></div></div>
+    <div class="line"><div class="tm">00:09</div><div><div style="color:var(--text)">The doctor said Friday, in the morning.</div><div style="color:var(--text-3);font-size:12px">&#2975;&#3018;&#2965;&#3021;&#2975;&#2992;&#3021;...</div></div></div>
+  </div>
+</div>
+</figure>
+
+<!-- 7. ask -->
+<figure>
+<figcaption>7. Ask tab (this recording)</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Standup with the team</h2><div class="ib">&#8942;</div></div>
+  <div class="tabs"><div>Summary</div><div>Transcript</div><div>Translation</div><div class="on">Ask</div></div>
+  <div class="body">
+    <div class="ans"><div class="q">When do we ship the connector?</div><div>On Thursday. Nimal said that is the plan, and Dilani needs the revised quote before then.<div style="margin-top:8px"><div class="src"><span class="chip ok">1</span>Standup with the team at 00:14</div><div class="src"><span class="chip ok">2</span>Standup with the team at 00:21</div></div></div></div>
+  </div>
+  <div class="composer"><div class="field empty">Ask about this recording</div><span class="btn primary">Ask</span></div>
+</div>
+</figure>
+
+<!-- 8. search -->
+<figure>
+<figcaption>8. Search</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><h2>Search</h2></div>
+  <div class="body">
+    <div style="padding:8px 16px"><div class="field">quote</div></div>
+    <div class="sec">Results <span class="count">3</span></div>
+    <div class="row"><div class="t">09:30</div><div class="m"><div class="ti">Standup with the team</div><div class="s" style="display:block">Dilani: I need the revised <span class="hl">quote</span> before then.</div><div class="s">Tue 24 Nov, at 00:21</div></div></div>
+    <div class="row"><div class="t">16:20</div><div class="m"><div class="ti">Call with the printer</div><div class="s" style="display:block">He will send the <span class="hl">quote</span> on Monday.</div><div class="s">Mon 23 Nov, at 03:40</div></div></div>
+    <div class="row"><div class="t">11:05</div><div class="m"><div class="ti">Planning the Kandy trip</div><div class="s" style="display:block">The hotel gave us a <span class="hl">quote</span> for four nights.</div><div class="s">Sun 22 Nov, at 12:08</div></div></div>
+  </div>
+  <div class="nav"><div><i></i>Today</div><div class="on"><i></i>Search</div><div><i></i>More</div></div>
+</div>
+</figure>
+
+<!-- 9. watch folders -->
+<figure>
+<figcaption>9. Watch folders, Android (More, Texzel server, Watch folders)</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Watch folders</h2><span class="btn primary">Add folder</span></div>
+  <div class="body">
+    <div class="note" style="padding-top:10px">An audio file that lands in one of these folders is sent to your Texzel server and processed like a recording. Originals stay where they are.</div>
+    <div class="sec">Folders <span class="count">3</span></div>
+    <div class="row"><div class="t" style="width:12px"></div><div class="m"><div class="ti">Pixel recordings</div><div class="s"><span class="chip ok">Watching</span>14 imported<span>Last scan 09:38</span></div></div><div style="color:var(--text-2)">&rsaquo;</div></div>
+    <div class="row"><div class="t" style="width:12px"></div><div class="m"><div class="ti">Call recorder</div><div class="s"><span class="chip warn">Paused</span>2 imported<span>Last scan Mon 18:02</span></div></div><div style="color:var(--text-2)">&rsaquo;</div></div>
+    <div class="row"><div class="t" style="width:12px"></div><div class="m"><div class="ti">Dictaphone card</div><div class="s"><span class="chip err">No access</span><span>The card is out, or the folder was removed.</span></div></div><div style="color:var(--text-2)">&rsaquo;</div></div>
+    <div class="sec" style="margin-top:12px">Sending</div>
+    <div class="toggle"><div class="tx">Wi-Fi only<small>The same rule as this server's uploads</small></div><div class="sw on"></div></div>
+    <div class="toggle"><div class="tx">Charging only<small>Send only while the phone is charging</small></div><div class="sw"></div></div>
+    <div class="note">Android looks at these folders every 30 minutes, whenever the phone is charging, when you open Texzel, and within seconds while Texzel is open. A file is taken 10 seconds after it stops changing.</div>
+    <div class="sec">Imports <span class="count">6</span><span class="act">See all</span></div>
+    <div class="row"><div class="t">09:12</div><div class="m"><div class="ti">Voice 20261124_091200.m4a</div><div class="s">3.2 MB <span class="chip ok">Imported</span></div></div></div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption>9b. Watch folders, iPhone (the plain words note)</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>5G 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Watch folders</h2><span class="btn primary">Add folder</span></div>
+  <div class="body">
+    <div class="note" style="padding-top:10px">An audio file that lands in one of these folders is sent to your Texzel server and processed like a recording. Originals stay where they are.</div>
+    <div class="pad" style="padding-bottom:4px"><div style="border:1px solid var(--border-strong);border-radius:6px;padding:10px 12px;background:var(--inset)"><div style="font-weight:600;margin-bottom:2px">iPhone cannot watch a folder in the background</div><div style="color:var(--text-2);font-size:12px">Texzel looks at your folders when you open it, and now and then when iOS allows. A new file can wait until the next time you open Texzel. Scan now looks right away.</div></div></div>
+    <div class="sec" style="margin-top:8px">Folders <span class="count">1</span><span class="act">Scan now</span></div>
+    <div class="row"><div class="t" style="width:12px"></div><div class="m"><div class="ti">Voice Memos export</div><div class="s"><span class="chip ok">Watching</span>9 imported<span>Last scan 09:41</span></div></div><div style="color:var(--text-2)">&rsaquo;</div></div>
+    <div class="sec" style="margin-top:12px">Sending</div>
+    <div class="toggle"><div class="tx">Wi-Fi only<small>The same rule as this server's uploads</small></div><div class="sw"></div></div>
+    <div class="toggle"><div class="tx">Charging only<small>Send only while the phone is charging</small></div><div class="sw"></div></div>
+  </div>
+</div>
+</figure>
+
+<!-- 10. one folder -->
+<figure>
+<figcaption>10. One folder: options, Scan now, Pause, Remove</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Watch folders</h2><span class="btn primary">Add folder</span></div>
+  <div class="body">
+    <div class="sec">Folders <span class="count">3</span></div>
+    <div class="row"><div class="t" style="width:12px"></div><div class="m"><div class="ti">Pixel recordings</div><div class="s"><span class="chip ok">Watching</span>14 imported<span>Last scan 09:38</span></div></div></div>
+  </div>
+  <div class="sheet">
+    <h3>Pixel recordings</h3>
+    <div class="toggle" style="padding-left:0;padding-right:0"><div class="tx">Move each file to an imported folder<small>After the server has it. The original is never deleted.</small></div><div class="sw on"></div></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><span class="btn primary">Scan now</span><span class="btn">Pause</span><span class="btn" style="margin-left:auto;color:var(--err)">Remove</span></div>
+    <div class="note" style="padding:8px 0 0">Remove stops watching. Nothing on the server or in the folder is deleted.</div>
+  </div>
+</div>
+</figure>
+
+<!-- 11. import list -->
+<figure>
+<figcaption>11. Imports (what was found, and what became of it)</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Imports</h2><span class="btn">Scan now</span></div>
+  <div class="body">
+    <div class="sec">Today <span class="count">6</span></div>
+    <div class="row"><div class="t">09:12</div><div class="m"><div class="ti">Voice 20261124_091200.m4a</div><div class="s">Pixel recordings <span class="chip ok">Imported</span><span>Moved to imported</span></div></div></div>
+    <div class="row"><div class="t">08:50</div><div class="m"><div class="ti">Call with Priya.m4a</div><div class="s">Call recorder <span class="chip proc">Already imported</span></div><div class="s"><span style="color:var(--accent)">Open the recording</span></div></div></div>
+    <div class="row"><div class="t">08:44</div><div class="m"><div class="ti">notes.txt</div><div class="s">Pixel recordings <span class="chip warn">Skipped</span></div><div class="s">Not an audio format Texzel reads (.txt)</div></div></div>
+    <div class="row"><div class="t">08:41</div><div class="m"><div class="ti">Voice 20261124_084110.m4a</div><div class="s">Pixel recordings <span class="chip warn">Waiting</span></div><div class="s">Still being written. It is taken 10 seconds after it stops changing.</div></div></div>
+    <div class="row"><div class="t">08:30</div><div class="m"><div class="ti">rec_0034.amr</div><div class="s">Pixel recordings <span class="chip warn">Waiting</span></div><div class="s">Waiting for Wi-Fi</div></div></div>
+    <div class="row"><div class="t">08:10</div><div class="m"><div class="ti">broken.wav</div><div class="s">Pixel recordings <span class="chip err">Failed</span></div><div class="s">The server could not read the file as audio.</div><div class="s"><span class="btn" style="height:28px">Try again</span></div></div></div>
+  </div>
+</div>
+</figure>
+
+<!-- 12. pair this phone -->
+<figure>
+<figcaption>12. Use this phone as a relay: the code from Add a phone on the server (a scan of its QR opens this screen filled in)</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Phone relay</h2></div>
+  <div class="body">
+    <div class="note" style="padding-top:10px">This phone picks up recordings from your wearable over Bluetooth and sends them to your Texzel server. Open Devices, Relays, Add a phone on the server to get a code.</div>
+    <label class="l">Server address</label>
+    <div class="pad"><div class="field">https://texzel.example.com</div></div>
+    <label class="l">Code</label>
+    <div class="pad"><div class="field">K7M2-QXRT</div></div>
+    <div class="note">The code works once and lives 10 minutes.</div>
+    <div class="pad" style="display:flex;gap:8px"><span class="btn primary">Pair this phone</span></div>
+    <div class="res" style="color:var(--text-2);font-weight:400"><span class="dot err"></span>That code is not valid. It works once and lives 10 minutes.</div>
+  </div>
+</div>
+</figure>
+
+<!-- 13. recorders -->
+<figure>
+<figcaption>13. Recorders: what this phone holds, sees and can take over (Connect here)</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Recorders</h2><span class="chip ok">Reporting</span></div>
+  <div class="body">
+    <div class="sec">This phone <span class="count">3</span></div>
+    <div class="row"><div class="t" style="width:12px"></div><div class="m"><div class="ti">DK2 desk</div><div class="s"><span class="chip ok">Held</span>-58 dBm<span>Battery 81%</span><span>31 GB free</span><span>fw 0.1.0</span></div><div class="s"><span class="chip warn">Memo waiting</span>Held until it is sent</div></div></div>
+    <div class="row"><div class="t" style="width:12px"></div><div class="m"><div class="ti">CV1 pendant</div><div class="s"><span class="chip proc">In range</span>-80 dBm<span>Held by Desk tray</span></div><div class="s"><span class="btn" style="height:28px">Connect here</span>Order: Desk tray, this phone</div></div></div>
+    <div class="row"><div class="t" style="width:12px"></div><div class="m"><div class="ti">Omi (stock firmware)</div><div class="s"><span class="chip ok">Connected by the app</span>-55 dBm</div><div class="s">The app's own connection holds this one. It sends no battery or storage report.</div></div></div>
+    <div class="sec" style="margin-top:12px">Away <span class="count">1</span></div>
+    <div class="row"><div class="t" style="width:12px"></div><div class="m"><div class="ti">Clip, jacket</div><div class="s"><span class="chip warn">Away</span>Not heard for 12 minutes</div></div></div>
+    <div class="note">Connect here puts this phone first in the order, on the server and on the recorder, and takes the recorder over now.</div>
+  </div>
+</div>
+</figure>
+
+<!-- 14. recording settings managed by the server -->
+<figure>
+<figcaption>14. Recording Settings when the server owns the rules: the values are read only, and the version is the one the phone holds</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Recording Settings</h2></div>
+  <div class="body">
+    <div class="res" style="color:var(--text);font-weight:500"><span class="dot ok"></span>Managed by your server</div>
+    <div class="note">Version 3. Change them on the server, in Settings, Recording rules. A new version reaches this phone within 2 minutes, and a recording in progress keeps the rules it started with. With the server away, this phone keeps using this copy.</div>
+    <div class="sec">Rules <span class="count">7</span></div>
+    <div class="row"><div class="m"><div class="ti">Mode</div><div class="s">Automatic, recording starts when someone speaks</div></div></div>
+    <div class="row"><div class="m"><div class="ti">Silence before a new recording</div><div class="s">2 m</div></div></div>
+    <div class="row"><div class="m"><div class="ti">Shortest recording to keep</div><div class="s">3 s</div></div></div>
+    <div class="row"><div class="m"><div class="ti">Longest recording</div><div class="s">No limit</div></div></div>
+    <div class="row"><div class="m"><div class="ti">Speech detection on the phone</div><div class="s">On</div></div></div>
+    <div class="row"><div class="m"><div class="ti">Detection threshold</div><div class="s">0.5</div></div></div>
+    <div class="row"><div class="m"><div class="ti">Longest priority recording</div><div class="s">120 m</div></div></div>
+  </div>
+</div>
+</figure>
+
+<!-- 15 to 18. app updates -->
+<figure>
+<figcaption>15. Texzel server page when an update is ready: the card is at the top, so the owner finds it; the App updates row is below Phone relay</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>Texzel server</h2><span class="chip ok">Enabled</span></div>
+  <div class="body">
+    <div class="sec">Update available <span class="chip ok" style="margin-left:auto">Checked</span></div>
+    <div class="row" style="flex-direction:column;gap:6px"><div class="ti" style="font-weight:600">Texzel 0.3.0 is ready</div><div class="s" style="margin:0">This phone has 0.2.4.</div><div style="color:var(--text)">Memos reach the server faster. Phone relay reports are smaller.</div><div class="s" style="margin:0"><span class="dot"></span>The checksum matches.</div><div class="s" style="margin:0"><span class="dot"></span>It has the same key as this app.</div><div style="display:flex;gap:8px;margin-top:4px"><span class="btn primary">Install</span></div></div>
+    <label class="l">Server address</label>
+    <div class="pad"><div class="field">https://texzel.example.com</div></div>
+    <label class="l">Token</label>
+    <div class="pad"><div class="field">mt_&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</div></div>
+    <div class="sec" style="margin-top:12px">Phone relay</div>
+    <div class="toggle"><div class="tx">Use this phone as a relay<small>Pair it with a code from the server</small></div><div style="color:var(--text-2)">&rsaquo;</div></div>
+    <div class="sec" style="margin-top:12px">App updates</div>
+    <div class="toggle"><div class="tx">Version 0.2.4<small>Update ready: 0.3.0</small></div><div style="color:var(--text-2)">&rsaquo;</div></div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption>16. App updates: the update card, Check now, and the update source (an empty source turns the check off)</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>App updates</h2></div>
+  <div class="body">
+    <div class="sec">Update available <span class="chip ok" style="margin-left:auto">Checked</span></div>
+    <div class="row" style="flex-direction:column;gap:6px"><div class="ti" style="font-weight:600">Texzel 0.3.0 is ready</div><div class="s" style="margin:0">This phone has 0.2.4.</div><div style="color:var(--text)">Memos reach the server faster. Phone relay reports are smaller.</div><div class="s" style="margin:0"><span class="dot"></span>The checksum matches.</div><div class="s" style="margin:0"><span class="dot"></span>It has the same key as this app.</div><div style="display:flex;gap:8px;margin-top:4px"><span class="btn primary">Install</span></div></div>
+    <div class="note">Texzel never installs an update by itself. When you tap Install, Android opens its own installer and asks you.</div>
+    <div class="sec" style="margin-top:8px">Check for updates</div>
+    <div class="toggle"><div class="tx">Version 0.2.4<small>Last checked today at 09:12. Texzel checks once a day.</small></div><span class="btn">Check now</span></div>
+    <div class="sec" style="margin-top:12px">Update source</div>
+    <label class="l" style="margin-top:8px">Release list address</label>
+    <div class="pad"><div class="field">https://api.github.com/repos/Texzel/texzel-app/releases</div></div>
+    <div class="note">Leave this empty to turn update checks off. Then Texzel makes no network call for updates.</div>
+    <div class="pad" style="display:flex;gap:8px"><span class="btn primary">Save</span><span class="btn">Use the default</span></div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption>17. App updates when a file is refused: the file is deleted and never offered. A different key reads the same way</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>App updates</h2></div>
+  <div class="body">
+    <div class="sec">Update not installed <span class="chip err" style="margin-left:auto">Refused</span></div>
+    <div class="row" style="flex-direction:column;gap:6px"><div class="ti" style="font-weight:600">Texzel 0.3.0 was not installed</div><div style="color:var(--text)">The file did not match its checksum. It may be damaged or changed. Texzel deleted it.</div><div class="s" style="margin:0">Nothing changed on this phone. You still have version 0.2.4.</div></div>
+    <div class="sec" style="margin-top:12px">Check for updates</div>
+    <div class="toggle"><div class="tx">Version 0.2.4<small>Last checked today at 09:41. Texzel checks once a day.</small></div><span class="btn">Check now</span></div>
+    <div class="sec" style="margin-top:12px">Update source</div>
+    <label class="l" style="margin-top:8px">Release list address</label>
+    <div class="pad"><div class="field">https://api.github.com/repos/Texzel/texzel-app/releases</div></div>
+  </div>
+</div>
+</figure>
+
+<figure>
+<figcaption>18. First Install tap: Android needs the owner's OK to open its installer for apps from Texzel</figcaption>
+<div class="phone">
+  <div class="status"><span>09:41</span><span>LTE 84%</span></div>
+  <div class="bar"><div class="ib">&lsaquo;</div><h2>App updates</h2></div>
+  <div class="body">
+    <div class="sec">Update available <span class="chip ok" style="margin-left:auto">Checked</span></div>
+    <div class="row" style="flex-direction:column;gap:6px"><div class="ti" style="font-weight:600">Texzel 0.3.0 is ready</div><div class="s" style="margin:0">This phone has 0.2.4.</div><div style="display:flex;gap:8px;margin-top:4px"><span class="btn primary">Install</span></div></div>
+  </div>
+  <div class="sheet">
+    <h3>Android needs your OK first</h3>
+    <div class="note" style="padding:8px 0 0;color:var(--text)">Tap Open settings. Turn on Allow from this source. Then come back and tap Install again.</div>
+    <div style="display:flex;gap:8px;margin-top:12px"><span class="btn primary">Open settings</span><span class="btn">Not now</span></div>
+  </div>
+</div>
+</figure>
+
+</div>
+</body>
+</html>

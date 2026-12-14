@@ -1,0 +1,1 @@
+{"signatures":[{"keyid":"4c9bb215ec14c8e8063fd040d0a465789d796a2350bf910129e6f57ea4e96a26","sig":"dd9b36948ae32f38c034512fbe9d81eb4a033bee8810b404ef1ae9e6a18f88ffb320bb8c066d9cd9af0673164098b50f082ba72b1f403f47b22fcb73a9394d09"}],"signed":{"_type":"snapshot","expires":"2026-12-31T00:00:00Z","meta":{"targets.json":{"version":6}},"spec_version":"1.0.31","version":5}}

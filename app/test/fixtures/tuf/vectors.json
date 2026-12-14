@@ -1,0 +1,1050 @@
+{
+ "format": 1,
+ "t0": "2026-12-01T00:00:00Z",
+ "vectors": [
+  {
+   "name": "good",
+   "about": "A repository with all four roles: refresh works and the app file downloads and matches its signed hash and length.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ],
+      "downloaded": {
+       "app/stable/texzel-0.3.0.apk": "531f25f5b67fdb5a34be2f6863ac137b447a5719a41d6bae193ad9a0ddc25a6e"
+      }
+     },
+     "download": [
+      "app/stable/texzel-0.3.0.apk"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "good_twice",
+   "about": "The same timestamp seen twice is kept, not an error (TUF 5.4: an equal version means nothing new).",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    },
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-03T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "forged_target_byte",
+   "about": "One byte of the app file changed on the mirror, same length: the hash does not match.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "forged_target"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "hash"
+     },
+     "download": [
+      "app/stable/texzel-0.3.0.apk"
+     ],
+     "refresh_ok": true
+    }
+   ]
+  },
+  {
+   "name": "forged_target_longer",
+   "about": "The app file on the mirror is one byte longer than the signed length.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "forged_target_longer"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "hash"
+     },
+     "download": [
+      "app/stable/texzel-0.3.0.apk"
+     ],
+     "refresh_ok": true
+    }
+   ]
+  },
+  {
+   "name": "rollback_whole_repository",
+   "about": "The mirror goes back to an older complete signed state: timestamp v2 after the client saw v3.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    },
+    {
+     "mirrors": [
+      {
+       "repo": "old"
+      }
+     ],
+     "now": "2026-12-03T00:00:00Z",
+     "expect": {
+      "error": "rollback"
+     }
+    }
+   ]
+  },
+  {
+   "name": "rollback_snapshot_version",
+   "about": "A new signed timestamp (v4) names an older snapshot (v2) than the client trusts (v3).",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    },
+    {
+     "mirrors": [
+      {
+       "repo": "rollback_snapshot_version"
+      }
+     ],
+     "now": "2026-12-03T00:00:00Z",
+     "expect": {
+      "error": "rollback"
+     }
+    }
+   ]
+  },
+  {
+   "name": "rollback_targets_version",
+   "about": "A new signed snapshot (v4) lists targets v2 where the client trusts targets v6.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    },
+    {
+     "mirrors": [
+      {
+       "repo": "rollback_targets_version"
+      }
+     ],
+     "now": "2026-12-03T00:00:00Z",
+     "expect": {
+      "error": "rollback"
+     }
+    }
+   ]
+  },
+  {
+   "name": "rollback_ignored_by_next_mirror",
+   "about": "The first mirror serves the old state, the second is current: the client uses the second.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    },
+    {
+     "mirrors": [
+      {
+       "repo": "old"
+      },
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-03T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "expired_timestamp",
+   "about": "The timestamp lives 7 days: fine on day 6, expired on day 8.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-07T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    },
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-09T00:00:00Z",
+     "expect": {
+      "error": "expired"
+     }
+    }
+   ]
+  },
+  {
+   "name": "expired_timestamp_first_contact",
+   "about": "A client with no earlier state also refuses an expired timestamp.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-09T00:00:00Z",
+     "expect": {
+      "error": "expired"
+     }
+    }
+   ]
+  },
+  {
+   "name": "expired_snapshot",
+   "about": "A fresh timestamp points at a snapshot that expired a day ago.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "expired_snapshot"
+      }
+     ],
+     "now": "2027-01-01T00:00:00Z",
+     "expect": {
+      "error": "expired"
+     }
+    }
+   ]
+  },
+  {
+   "name": "expired_targets",
+   "about": "Fresh snapshot and timestamp over a targets.json that expired after 90 days.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "expired_targets"
+      }
+     ],
+     "now": "2027-03-02T00:00:00Z",
+     "expect": {
+      "error": "expired"
+     }
+    }
+   ]
+  },
+  {
+   "name": "expired_root",
+   "about": "The root lives a year: a client refuses everything after it, even with a fresh timestamp.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2027-12-02T00:00:00Z",
+     "expect": {
+      "error": "expired"
+     }
+    }
+   ]
+  },
+  {
+   "name": "rotation_chain",
+   "about": "The client has root v1 only. It follows v2 (C swapped for D, signed by A and B) and v3 (A swapped for E and the old targets key removed, signed by B and D).",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "rotation_chain"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 3,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "app/stable/texzel-0.5.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "rotation_progressive",
+   "about": "A client that already trusts the good repository (root v1) later meets the repository at root v3.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    },
+    {
+     "mirrors": [
+      {
+       "repo": "rotation_chain"
+      }
+     ],
+     "now": "2026-12-03T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 3,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "app/stable/texzel-0.5.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "rotation_old_targets_key_refused",
+   "about": "After v3 the old targets key is no longer trusted: a targets.json it signs is refused.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "rotation_old_targets_key"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "unsigned"
+     }
+    }
+   ]
+  },
+  {
+   "name": "root_v2_one_signature",
+   "about": "Root v2 carries one valid signature of the 2 that the threshold needs: refused.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "root_v2_one_signature"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "unsigned"
+     }
+    }
+   ]
+  },
+  {
+   "name": "root_v2_duplicate_signature",
+   "about": "Root v2 repeats the one signature of key A to look like two: refused.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "root_v2_duplicate_signature"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "malformed"
+     }
+    }
+   ]
+  },
+  {
+   "name": "root_v2_not_signed_by_new_keys",
+   "about": "Root v2 names new root keys D, E and F and is signed by the old keys only (not by itself): refused.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "root_v2_not_signed_by_new_keys"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "unsigned"
+     }
+    }
+   ]
+  },
+  {
+   "name": "root_version_skip",
+   "about": "The file 2.root.json holds root v3: root versions must go up by exactly one.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "root_version_skip"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "rollback"
+     }
+    }
+   ]
+  },
+  {
+   "name": "root_expired_intermediate_ok",
+   "about": "Root v2 has expired but v3 has not: only the final root's expiry counts (TUF 5.3.10).",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "root_expired_intermediate"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 3,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "fast_forward_recovery",
+   "about": "The client saw timestamp v7. Root v2 then replaces the online key, and the new timestamp and snapshot start again at v1: accepted.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "fast_forward_before"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    },
+    {
+     "mirrors": [
+      {
+       "repo": "fast_forward_recovery"
+      }
+     ],
+     "now": "2026-12-03T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 2,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "timestamp_signed_by_other_key",
+   "about": "The timestamp is signed by a key that root does not list.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "timestamp_other_key"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "unsigned"
+     }
+    }
+   ]
+  },
+  {
+   "name": "snapshot_signed_by_other_key",
+   "about": "The snapshot is signed by a key that root does not list.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "snapshot_other_key"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "unsigned"
+     }
+    }
+   ]
+  },
+  {
+   "name": "timestamp_wrong_type",
+   "about": "timestamp.json holds a snapshot: the role type does not match.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "timestamp_wrong_type"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "malformed"
+     }
+    }
+   ]
+  },
+  {
+   "name": "snapshot_version_mismatch",
+   "about": "The timestamp names snapshot v3 but the file 3.snapshot.json is v9.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "snapshot_version_mismatch"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "rollback"
+     }
+    }
+   ]
+  },
+  {
+   "name": "snapshot_without_targets",
+   "about": "The snapshot has no entry for targets.json.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "snapshot_without_targets"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "inconsistent"
+     }
+    }
+   ]
+  },
+  {
+   "name": "snapshot_hash_in_timestamp_ok",
+   "about": "The timestamp carries the length and SHA-256 of the snapshot and they match.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "snapshot_pinned_by_timestamp"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "snapshot_hash_in_timestamp_bad",
+   "about": "The timestamp pins the snapshot by hash and length and the mirror's file differs.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "snapshot_pinned_wrong"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "hash"
+     }
+    }
+   ]
+  },
+  {
+   "name": "targets_version_mismatch",
+   "about": "The snapshot lists targets v6 but the file 6.targets.json is v7.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "targets_version_mismatch"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "rollback"
+     }
+    }
+   ]
+  },
+  {
+   "name": "targets_signed_by_online_key",
+   "about": "targets.json is signed with the online key, which only snapshot and timestamp may use.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "targets_signed_by_online_key"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "unsigned"
+     }
+    }
+   ]
+  },
+  {
+   "name": "custom_fields_and_channels",
+   "about": "Targets of other parts, other channels, wrong labels and a release that needs a newer server: stable never takes a suffixed version, beta takes the highest of both.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "custom_fields"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/dev/texzel-1.1.0-dev.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "app/stable/texzel-0.6.0-beta.1.apk",
+       "app/stable/texzel-0.7.0.apk",
+       "app/stable/texzel-0.8.0.apk",
+       "app/stable/texzel-0.9.1.apk",
+       "app/stable/texzel-1.0.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     },
+     "select": [
+      {
+       "channel": "stable",
+       "installed": "0.2.0",
+       "server_api": "1.2",
+       "expect": {
+        "version": "0.3.0",
+        "path": "app/stable/texzel-0.3.0.apk"
+       }
+      },
+      {
+       "channel": "stable",
+       "installed": "0.2.0",
+       "server_api": null,
+       "expect": {
+        "version": "0.8.0",
+        "path": "app/stable/texzel-0.8.0.apk"
+       }
+      },
+      {
+       "channel": "stable",
+       "installed": "0.3.0",
+       "server_api": "1.2",
+       "expect": {
+        "version": null,
+        "held": "0.8.0"
+       }
+      },
+      {
+       "channel": "beta",
+       "installed": "0.2.0",
+       "server_api": "1.2",
+       "expect": {
+        "version": "0.4.0-beta.1",
+        "path": "app/beta/texzel-0.4.0-beta.1.apk"
+       }
+      },
+      {
+       "channel": "beta",
+       "installed": "0.4.0-beta.1",
+       "server_api": "1.2",
+       "expect": {
+        "version": null,
+        "held": "0.8.0"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "only_a_beta_exists",
+   "about": "The repository has a beta release and nothing stable: a stable client is offered nothing, a beta client is offered the beta.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "only_beta"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk"
+      ]
+     },
+     "select": [
+      {
+       "channel": "stable",
+       "installed": "0.2.0",
+       "server_api": null,
+       "expect": {
+        "version": null
+       }
+      },
+      {
+       "channel": "beta",
+       "installed": "0.2.0",
+       "server_api": null,
+       "expect": {
+        "version": "0.4.0-beta.1",
+        "path": "app/beta/texzel-0.4.0-beta.1.apk"
+       }
+      },
+      {
+       "channel": "beta",
+       "installed": "0.4.0-beta.1",
+       "server_api": null,
+       "expect": {
+        "version": null
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mirror_one_down",
+   "about": "The first mirror is down: the second one answers and everything verifies.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good",
+       "down": true
+      },
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ],
+      "downloaded": {
+       "app/stable/texzel-0.3.0.apk": "531f25f5b67fdb5a34be2f6863ac137b447a5719a41d6bae193ad9a0ddc25a6e"
+      }
+     },
+     "download": [
+      "app/stable/texzel-0.3.0.apk"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mirror_all_down",
+   "about": "Every mirror is down: no answer, and the reason is that nothing could be reached.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "good",
+       "down": true
+      },
+      {
+       "repo": "good",
+       "down": true
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "error": "unreachable"
+     }
+    }
+   ]
+  },
+  {
+   "name": "mirror_forges_file_next_is_true",
+   "about": "The first mirror serves a changed app file, the second the real one: the file comes from the second.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": "forged_target"
+      },
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ],
+      "downloaded": {
+       "app/stable/texzel-0.3.0.apk": "531f25f5b67fdb5a34be2f6863ac137b447a5719a41d6bae193ad9a0ddc25a6e"
+      }
+     },
+     "download": [
+      "app/stable/texzel-0.3.0.apk"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mirror_missing_metadata_then_good",
+   "about": "The first mirror has an empty repository folder (404 everywhere): the second one answers.",
+   "root": "root.json",
+   "steps": [
+    {
+     "mirrors": [
+      {
+       "repo": null
+      },
+      {
+       "repo": "good"
+      }
+     ],
+     "now": "2026-12-02T00:00:00Z",
+     "expect": {
+      "ok": true,
+      "root_version": 1,
+      "targets": [
+       "app/beta/texzel-0.4.0-beta.1.apk",
+       "app/stable/texzel-0.2.0.apk",
+       "app/stable/texzel-0.3.0.apk",
+       "fw/cv1/stable/texzel-fw-4.1.0.bin",
+       "tray/stable/texzel_tray-0.2.0-py3-none-any.whl"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
