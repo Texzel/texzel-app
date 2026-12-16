@@ -4,6 +4,7 @@
 
 | Setting | Pref key | Default | Notes |
 |---------|----------|---------|-------|
+| Time format | `timeFormat` | automatic | Automatic follows your Texzel server, or the phone when no server is connected. You can also choose 24 hour (14:30) or 12 hour (2:30 PM). |
 | VAD enabled (Ambient mode) | `auto_vadEnabled` | false | On = run Silero; off (default) = AAD, split on firmware timestamps only. Enabling prompts a one-time battery warning. |
 | Speech sensitivity | `vadSpeechThreshold` | 0.5 | Silero cutoff (0 to 1). Lower = more sensitive. |
 | Silence to split | `vadSplitSeconds` | 120 s | Silence duration triggering a new recording |

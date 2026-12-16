@@ -1,7 +1,7 @@
+import 'package:intl/intl.dart';
 import 'package:omi/backend/preferences.dart';
 
-/// Formats [dt] as HH:MM (24-hour) or H:MM AM/PM depending on the user's
-/// `use24HourTime` preference.
+/// The time of day as "14:30" or "2:30 PM", after `SharedPreferencesUtil.use24HourTime`. Every page and notification uses it.
 String fmtHourMin(DateTime dt) {
   final use24 = SharedPreferencesUtil().use24HourTime;
   if (use24) {
@@ -11,6 +11,9 @@ String fmtHourMin(DateTime dt) {
   final period = dt.hour < 12 ? 'AM' : 'PM';
   return '$hour12:${dt.minute.toString().padLeft(2, '0')} $period';
 }
+
+/// "Nov 24, 14:30" or "Nov 24, 2:30 PM".
+String dayAndTime(DateTime dt) => '${DateFormat('MMM d').format(dt)}, ${fmtHourMin(dt)}';
 
 /// Truncates [dt] to the minute boundary.
 DateTime roundToMinute(DateTime dt) {

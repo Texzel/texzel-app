@@ -1,3 +1,4 @@
+import 'package:omi/backend/preferences.dart';
 import 'package:omi/integrations/connectors/texzel_server/texzel_server_api.dart';
 import 'package:omi/integrations/texzel/offline_list.dart';
 
@@ -234,6 +235,8 @@ class ReviewClient {
     final date = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
     final epoch = offline.epoch;
     final j = (await _guard(() => api.getJson('/api/v1/days/$date'))).json;
+    final format = _s(j['time_format']);  // an older server does not send it
+    if (const {'24h', '12h'}.contains(format)) SharedPreferencesUtil().serverTimeFormat = format;
     final recordings = [for (final r in _maps(j['recordings'])) ReviewRecording.fromJson(r)];
     offline.saveDay(api.baseUrl, date, recordings, epoch: epoch).ignore();
     return ReviewDay(date, _i(j['duration_ms']), recordings, _tasks(j['tasks']));

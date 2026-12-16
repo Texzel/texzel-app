@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:intl/intl.dart';
 import 'package:omi/backend/preferences.dart';
 import 'package:omi/gen/pigeon_communicator.g.dart';
+import 'package:omi/utils/other/time_utils.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:omi/brand/brand.dart';
 
@@ -45,7 +45,7 @@ class SyncNotification {
   /// not muted.
   static String? _mutedTitle() {
     if (!isMuted) return null;
-    return muteSince != null ? 'Muted since ${DateFormat('h:mm a').format(muteSince!.toLocal())}' : 'Omi is Muted';
+    return muteSince != null ? 'Muted since ${fmtHourMin(muteSince!.toLocal())}' : 'Omi is Muted';
   }
 
   /// Mirrored from DeviceProvider, like [isMuted]: a Priority Recording the
@@ -60,7 +60,7 @@ class SyncNotification {
     if (!priorityRecording) return null;
     final s = priorityRecordingSince;
     return s != null
-        ? 'Priority Recording since ${DateFormat('h:mm a').format(s.toLocal())}'
+        ? 'Priority Recording since ${fmtHourMin(s.toLocal())}'
         : 'Priority Recording in progress';
   }
 
@@ -126,13 +126,13 @@ class SyncNotification {
     final muted = _mutedTitle() ?? _priorityTitle();
     if (muted != null) {
       final nextMuted = nextSyncTime;
-      final body = nextMuted != null ? 'Next sync at ${DateFormat('h:mm a').format(nextMuted)}' : 'Auto-sync off';
+      final body = nextMuted != null ? 'Next sync at ${fmtHourMin(nextMuted)}' : 'Auto-sync off';
       await _push(muted, body);
       return;
     }
     final prefs = SharedPreferencesUtil();
     final next = nextSyncTime;
-    final title = next != null ? 'Next sync at ${DateFormat('h:mm a').format(next)}' : Brand.shortName;
+    final title = next != null ? 'Next sync at ${fmtHourMin(next)}' : Brand.shortName;
     await _push(
       title,
       idleBodyText(
@@ -162,7 +162,7 @@ class SyncNotification {
     bool? isConnected,
   }) {
     if (lastStatusMs > 0) {
-      final time = DateFormat('h:mm a').format(DateTime.fromMillisecondsSinceEpoch(lastStatusMs));
+      final time = fmtHourMin(DateTime.fromMillisecondsSinceEpoch(lastStatusMs));
       final status = skipped ? 'Skipped' : (partial ? 'Partial' : 'Complete');
       // A battery reading is only as fresh as the last time the phone actually reached
       // the Omi. A skipped sync never did — out of range, or the device never answered —

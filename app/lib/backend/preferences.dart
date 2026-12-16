@@ -284,12 +284,26 @@ class SharedPreferencesUtil {
   int get backgroundSyncIntervalMinutes => getInt('backgroundSyncIntervalMinutes', defaultValue: 30);
   set backgroundSyncIntervalMinutes(int v) => saveInt('backgroundSyncIntervalMinutes', v);
 
-  // Whether to display times in 24-hour format (true) or 12-hour AM/PM (false).
-  bool get use24HourTime => getBool('use24HourTime', defaultValue: false);
-  set use24HourTime(bool value) => saveBool('use24HourTime', value);
+  /// The time format chosen in the app: '24h', '12h', or '' (automatic). Older versions stored `use24HourTime` as false each time any
+  /// app setting was saved, so an old false is not a choice. An old true is.
+  String get timeFormat => _preferences?.containsKey('timeFormat') == true
+      ? getString('timeFormat')
+      : (getBool('use24HourTime', defaultValue: false) ? '24h' : '');
+  set timeFormat(String value) => saveString('timeFormat', value);
 
-  /// True when the owner chose a time format in the app. If not, the phone's own setting decides.
-  bool get hasTimeFormatSetting => _preferences?.containsKey('use24HourTime') == true;
+  bool get hasTimeFormatSetting => timeFormat.isNotEmpty;
+
+  /// The time format set on the connected server ('24h' or '12h'), or '' when it is not known.
+  String get serverTimeFormat => getString('serverTimeFormat');
+  set serverTimeFormat(String value) => saveString('serverTimeFormat', value);
+
+  /// Every time of day in the app follows this: the choice in the app, else the server's, else the phone's.
+  bool get use24HourTime {
+    final choice = hasTimeFormatSetting ? timeFormat : serverTimeFormat;
+    return choice.isEmpty ? PlatformDispatcher.instance.alwaysUse24HourFormat : choice == '24h';
+  }
+
+  set use24HourTime(bool value) => timeFormat = value ? '24h' : '12h';
 
   // Whether the "Debug Tools" entry is shown in the settings drawer. Default off,
   // so debug tooling is hidden until explicitly enabled in App Settings.

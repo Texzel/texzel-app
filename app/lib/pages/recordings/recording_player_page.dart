@@ -148,6 +148,10 @@ class _ConversationPlayerPageState extends State<ConversationPlayerPage> {
     final TimeOfDay? time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.now(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: SharedPreferencesUtil().use24HourTime),
+        child: child!,
+      ),
     );
     if (!mounted || time == null) return;
 

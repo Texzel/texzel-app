@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'dart:ui' show PlatformDispatcher;
 
-import 'package:omi/backend/preferences.dart';
+import 'package:omi/utils/other/time_utils.dart';
 import 'package:omi/brand/brand.dart';
 import 'package:omi/pages/shell/when.dart';
 
@@ -46,15 +45,8 @@ class MC {
     return h > 0 ? '$h:${two(m)}:${two(sec)}' : '${two(m)}:${two(sec)}';
   }
 
-  /// The time of day in the one format of the app: the setting the owner chose in App, else the phone's own (24 hour or AM/PM).
-  static String clock(DateTime t) {
-    final prefs = SharedPreferencesUtil();
-    final use24 = prefs.hasTimeFormatSetting ? prefs.use24HourTime : PlatformDispatcher.instance.alwaysUse24HourFormat;
-    final m = t.minute.toString().padLeft(2, '0');
-    if (use24) return '${t.hour.toString().padLeft(2, '0')}:$m';
-    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
-    return '$h:$m ${t.hour < 12 ? 'AM' : 'PM'}';
-  }
+  /// The time of day in the one format of the app.
+  static String clock(DateTime t) => fmtHourMin(t);
 
   /// The one format of a length: "45 s", "24 min", "10 min 20 s", "1 h 5 min". Phone rows and server rows use it.
   static String length(int ms) {

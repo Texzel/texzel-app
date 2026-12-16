@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'package:intl/intl.dart';
 
+import 'package:omi/utils/other/time_utils.dart';
+
 String dateTimeFormat(String format, DateTime? dateTime, {String? locale}) {
   if (dateTime == null) return '';
   return DateFormat(format, locale).format(dateTime);
@@ -26,7 +28,7 @@ String formatChatTimestamp(DateTime dateTime, {DateTime? now}) {
   now ??= DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final messageDate = DateTime(dateTime.year, dateTime.month, dateTime.day);
-  final timeStr = dateTimeFormat('h:mm a', dateTime);
+  final timeStr = fmtHourMin(dateTime);
 
   if (messageDate == today) {
     // Today, show time only
@@ -36,6 +38,6 @@ String formatChatTimestamp(DateTime dateTime, {DateTime? now}) {
     return 'Yesterday at $timeStr';
   } else {
     // Other days
-    return dateTimeFormat('MMM d, h:mm a', dateTime);
+    return dayAndTime(dateTime);
   }
 }

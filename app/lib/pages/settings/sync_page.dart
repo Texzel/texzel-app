@@ -16,6 +16,7 @@ import 'package:omi/services/recordings_manager.dart';
 import 'package:omi/services/services.dart';
 import 'package:omi/services/wals.dart';
 import 'package:omi/backend/preferences.dart';
+import 'package:omi/utils/other/time_utils.dart';
 import 'package:omi/backend/schema/bt_device/bt_device.dart';
 import 'package:omi/utils/mutex.dart';
 import 'package:omi/utils/logger.dart';
@@ -1491,7 +1492,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
     final on = SharedPreferencesUtil().adjustmentMode;
     final enabledAtMs = SharedPreferencesUtil().adjustmentModeEnabledAt;
     final enabledAtLabel =
-        enabledAtMs > 0 ? DateFormat('MMM d, h:mm a').format(DateTime.fromMillisecondsSinceEpoch(enabledAtMs)) : '—';
+        enabledAtMs > 0 ? dayAndTime(DateTime.fromMillisecondsSinceEpoch(enabledAtMs)) : '—';
 
     // Styled as an option card, not a readout panel: since the toggles were grouped
     // it sits beside Keep Screen On / Save Debug Logs, and the panel styling made it

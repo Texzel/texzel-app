@@ -3,11 +3,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:intl/intl.dart';
 import 'package:omi/backend/preferences.dart';
 import 'package:omi/pages/recordings/recordings_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:omi/providers/device_provider.dart';
+import 'package:omi/utils/other/time_utils.dart';
 
 class AppSettingsPage extends StatefulWidget {
   const AppSettingsPage({super.key});
@@ -18,7 +18,7 @@ class AppSettingsPage extends StatefulWidget {
 
 class _AppSettingsPageState extends State<AppSettingsPage> {
   late int _backgroundSyncIntervalMinutes;
-  late bool _use24HourTime;
+  late String _timeFormat;
   late String _audioSaveFormat;
   late int _keepRecordingsDays;
   late int _filterMinDurationSeconds;
@@ -33,7 +33,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
   void initState() {
     super.initState();
     _backgroundSyncIntervalMinutes = SharedPreferencesUtil().backgroundSyncIntervalMinutes;
-    _use24HourTime = SharedPreferencesUtil().use24HourTime;
+    _timeFormat = SharedPreferencesUtil().timeFormat;
     _audioSaveFormat = SharedPreferencesUtil().audioSaveFormat;
     _keepRecordingsDays = SharedPreferencesUtil().keepRecordingsDays;
     _filterMinDurationSeconds = SharedPreferencesUtil().filterMinDurationSeconds;
@@ -101,7 +101,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
     if (context.mounted) {
       Provider.of<DeviceProvider>(context, listen: false).restartBackgroundSyncTimer();
     }
-    prefs.use24HourTime = _use24HourTime;
+    prefs.timeFormat = _timeFormat;
     prefs.audioSaveFormat = _audioSaveFormat;
     prefs.keepRecordingsDays = _keepRecordingsDays;
     prefs.filterMinDurationSeconds = _filterMinDurationSeconds;
@@ -238,8 +238,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                         if (provider.nextSyncTime == null || _backgroundSyncIntervalMinutes <= 0) {
                           return const SizedBox.shrink();
                         }
-                        final time = DateFormat(SharedPreferencesUtil().use24HourTime ? 'HH:mm' : 'h:mm a')
-                            .format(provider.nextSyncTime!.toLocal());
+                        final time = fmtHourMin(provider.nextSyncTime!.toLocal());
                         return Padding(
                           padding: const EdgeInsets.only(top: 12),
                           child: Row(
@@ -464,20 +463,39 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                   color: const Color(0xFF1C1C1E),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('24-Hour Time',
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
-                  subtitle: Text(
-                    _use24HourTime ? 'Times shown in 24-hour format.' : 'Times shown in AM/PM format.',
-                    style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                  ),
-                  value: _use24HourTime,
-                  onChanged: (value) {
-                    setState(() => _use24HourTime = value);
-                    _markDirty();
-                  },
-                  activeThumbColor: MC.accent,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Time format',
+                            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+                        DropdownButton<String>(
+                          value: _timeFormat,
+                          dropdownColor: const Color(0xFF2C2C2E),
+                          underline: const SizedBox(),
+                          icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
+                          style: const TextStyle(color: MC.accent, fontSize: 16, fontWeight: FontWeight.w500),
+                          items: const [
+                            DropdownMenuItem(value: '', child: Text('Automatic')),
+                            DropdownMenuItem(value: '24h', child: Text('14:30')),
+                            DropdownMenuItem(value: '12h', child: Text('2:30 PM')),
+                          ],
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() => _timeFormat = value);
+                            _markDirty();
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _timeFormat.isEmpty ? 'The same as your server. Without a server, the same as your phone.' : 'Used for every time in the app.',
+                      style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+                    ),
+                  ],
                 ),
               ),
 
