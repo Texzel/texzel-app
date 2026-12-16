@@ -48,7 +48,7 @@ ReviewClient _client({int status = 200, bool dead = false}) {
           'date': '2026-11-24',
           'duration_ms': 1500000,
           'recordings': [
-            {'id': 'r1', 'started_at': '2026-11-24T09:30:00+00:00', 'duration_ms': 1440000, 'state': 'done', 'title': 'Standup with Nimal', 'summary': '', 'tags': ['work'], 'kind': '', 'open_tasks': 1},
+            {'id': 'r1', 'started_at': '2026-11-24T09:17:00+00:00', 'duration_ms': 1440000, 'state': 'done', 'title': 'Standup with Nimal', 'summary': '', 'tags': ['work'], 'kind': '', 'open_tasks': 1},
             {'id': 'r2', 'started_at': '2026-11-24T10:30:00+00:00', 'duration_ms': 60000, 'state': 'failed', 'title': '', 'summary': '', 'tags': [], 'kind': '', 'open_tasks': 0},
           ],
           'tasks': [
