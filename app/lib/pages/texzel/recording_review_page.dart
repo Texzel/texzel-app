@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:omi/integrations/texzel/review_audio.dart';
 import 'package:omi/integrations/texzel/review_client.dart';
 import 'package:omi/brand/brand_type.dart';
+import 'package:omi/pages/texzel/task_row.dart';
 import 'package:omi/pages/texzel/texzel_ui.dart';
 
 /// One recording from the server (mocks 4 to 7): Summary, Transcript, Translation, Ask, and
@@ -81,7 +82,7 @@ class _RecordingReviewPageState extends State<RecordingReviewPage> {
               initialIndex: widget.startAtMs != null ? 1 : 0,
               child: Scaffold(
                 appBar: AppBar(
-                  title: Text(d.recording.shownTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  title: Text(d.recording.titleWith(MC.clock), maxLines: 1, overflow: TextOverflow.ellipsis),
                   bottom: const TabBar(
                     isScrollable: true,
                     tabAlignment: TabAlignment.start,
@@ -109,7 +110,7 @@ class _RecordingReviewPageState extends State<RecordingReviewPage> {
                   );
                 }),
                 body: TabBarView(children: [
-                  SummaryTab(detail: d),
+                  SummaryTab(detail: d, client: widget.client),
                   TranscriptTab(
                     detail: d,
                     client: widget.client,
@@ -204,8 +205,9 @@ class ReviewPlayer extends StatelessWidget {
 }
 
 class SummaryTab extends StatelessWidget {
-  const SummaryTab({super.key, required this.detail});
+  const SummaryTab({super.key, required this.detail, required this.client});
   final ReviewDetail detail;
+  final ReviewClient client;
 
   @override
   Widget build(BuildContext context) {
@@ -235,17 +237,7 @@ class SummaryTab extends StatelessWidget {
       ],
       if (open.isNotEmpty) ...[
         SectionHeader('Tasks', count: open.length),
-        for (final t in open)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(width: 16, height: 16, margin: const EdgeInsets.only(top: 2, right: 10), decoration: BoxDecoration(border: Border.all(color: MC.text3, width: 1.5), borderRadius: BorderRadius.circular(4))),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t.text, style: MC.body),
-                if (t.owner.isNotEmpty || t.due.isNotEmpty) Text([if (t.owner.isNotEmpty) t.owner, if (t.due.isNotEmpty) 'due ${t.due}'].join(', '), style: MC.meta),
-              ])),
-            ]),
-          ),
+        for (final t in open) TaskRow(key: ValueKey('task-${t.id}'), task: t, client: client, now: DateTime.now, sub: t.owner),
       ],
     ]);
   }

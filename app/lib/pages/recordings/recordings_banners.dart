@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
@@ -177,7 +178,7 @@ class AccumulatingBanner extends StatelessWidget {
           unprocessedBinCount > 0 ? ' · $unprocessedBinCount ${unprocessedBinCount == 1 ? 'bin' : 'bins'}' : '';
       label = '~$mins ${mins == 1 ? 'minute' : 'minutes'} to process$binsLabel';
     } else {
-      title = 'Conversation in progress';
+      title = 'Recording in progress';
       final end = draftEndTime;
       label = end != null
           ? 'Captured through ~${DateFormat(SharedPreferencesUtil().use24HourTime ? 'HH:mm' : 'h:mm a').format(end)}'
@@ -222,7 +223,7 @@ class AccumulatingBanner extends StatelessWidget {
               button: true,
               label: 'Process accumulated audio',
               child: Material(
-                color: Colors.deepPurpleAccent.withValues(alpha: 0.2),
+                color: MC.accent.withValues(alpha: 0.2),
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -231,7 +232,7 @@ class AccumulatingBanner extends StatelessWidget {
                     width: 40,
                     height: 40,
                     child: Center(
-                      child: FaIcon(FontAwesomeIcons.hourglassHalf, color: Colors.deepPurpleAccent, size: 16),
+                      child: FaIcon(FontAwesomeIcons.hourglassHalf, color: MC.accent, size: 16),
                     ),
                   ),
                 ),

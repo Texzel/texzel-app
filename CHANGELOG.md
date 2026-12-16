@@ -8,6 +8,7 @@ The app started from an earlier project. The README names it under Origins. This
 - **The app refuses `http://` addresses.** Only `https://` works. A debug build also allows `http://` to this phone's own loopback address, for development.
 - **No cloud backup.** Android no longer copies the app's data to a cloud backup or to a new phone.
 - **App updates come from a signed list.** The app checks every update against a signed list of releases (The Update Framework) before it offers it: who signed the list, that it is not old, that it did not go back to an older version, and that the file has the signed length and hash. The check tries your own server first, then the public mirror. This build ships the project's update root (version 1).
+- **The recordings list shows when the server cannot be reached.** The phone keeps an encrypted list of the last 50 recordings (title, time, length, state and kind) under the line "Offline. Last updated 14:05". Texts, tasks and chats are never kept. Disconnecting the server, a new server address or a refused token removes the list.
 - **Voice memos wait on the phone as cipher text.** The memo queue is encrypted at rest with a key kept in the phone's secure storage.
 
 ## Texzel 0.1.0 (build 1)

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../support/fake_recordings_controller.dart';
 import 'package:omi/backend/preferences.dart';
 import 'package:omi/integrations/automation/automation_policy.dart';
 import 'package:omi/integrations/connectors/texzel_server/texzel_server_api.dart';
@@ -11,6 +12,7 @@ import 'package:omi/integrations/texzel/watch/watch_scanner.dart';
 import 'package:omi/integrations/texzel/watch/watch_service.dart';
 import 'package:omi/integrations/texzel/watch/watch_source.dart';
 import 'package:omi/integrations/texzel/watch/watch_store.dart';
+import 'package:omi/pages/more/more_page.dart';
 import 'package:omi/pages/texzel/texzel_connection_page.dart';
 import 'package:omi/pages/texzel/watch_folders_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -207,17 +209,16 @@ void main() {
       expect(find.text('Pro'), findsNothing);
     });
 
-    testWidgets('the connection page leads to the watch folders', (tester) async {
+    testWidgets('More leads to the watch folders, also before a server is set up', (tester) async {
       final s = await seeded(tester);
       tester.view.physicalSize = const Size(390, 1800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(MaterialApp(home: TexzelConnectionPage(key: UniqueKey())));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(inShell(MorePage(key: UniqueKey())));
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Watch folders'), findsOneWidget);
       expect(find.byKey(const Key('texzel-watch-folders')), findsOneWidget);
-      expect(find.text('Folders to import from'), findsOneWidget);
       expect(s.folders, hasLength(3));
     });
 

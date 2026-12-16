@@ -1,3 +1,5 @@
+import 'package:omi/pages/shell/when.dart';
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -43,7 +45,7 @@ class UploadIconButton extends StatelessWidget {
         child: SizedBox(
           width: 18,
           height: 18,
-          child: CircularProgressIndicator(strokeWidth: 1.5, color: Colors.deepPurpleAccent),
+          child: CircularProgressIndicator(strokeWidth: 1.5, color: MC.accent),
         ),
       );
     }
@@ -269,7 +271,7 @@ Widget _selectionCheck(bool selected) => Padding(
       padding: const EdgeInsets.only(right: 12),
       child: Icon(
         selected ? Icons.check_circle : Icons.circle_outlined,
-        color: selected ? Colors.deepPurpleAccent : Colors.grey.shade600,
+        color: selected ? MC.accent : Colors.grey.shade600,
         size: 22,
       ),
     );
@@ -290,6 +292,12 @@ class ConversationTile extends StatelessWidget {
   final Conversation conversation;
   final List<MarkerConversation> markers;
   final Widget uploadIcon;
+
+  /// The title of the row when the server gave one. Else it says Recording.
+  final String? title;
+
+  /// The Send again button of the row, when it has one. It stands at the right, so the chip stays on the line of the size.
+  final Widget? action;
   final void Function(MarkerConversation) onMarkerTap;
   final void Function(Conversation) onConversationTap;
   final void Function(MarkerConversation) onDeleteMarkerConversation;
@@ -314,6 +322,8 @@ class ConversationTile extends StatelessWidget {
     required this.conversation,
     required this.markers,
     required this.uploadIcon,
+    this.title,
+    this.action,
     required this.onMarkerTap,
     required this.onConversationTap,
     required this.onDeleteMarkerConversation,
@@ -348,10 +358,9 @@ class ConversationTile extends StatelessWidget {
     final sortedMarkers = markers.where((m) => !m.isHighPriority).toList()
       ..sort((a, b) => a.markerTime.compareTo(b.markerTime));
     final isPassthrough = conversation.passthrough;
-    final subtitle =
-        isPassthrough ? conversation.durationLabel : '${conversation.durationLabel}  ·  ${conversation.sizeLabel}';
     final isAdj = _isAdjustmentMode();
     final dimmed = selectionActive && !selectable;
+    final shownTitle = title ?? (isAdj ? 'Recording | ADJ' : 'Recording');
     Widget tile = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -361,12 +370,15 @@ class ConversationTile extends StatelessWidget {
               : (isPassthrough ? null : () => onConversationTap(conversation)),
           onLongPress:
               selectionActive ? (selectable ? onToggleSelection : null) : () => onEnterSelection(rowAnchorDy(context)),
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: MC.border))),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (selectionActive && selectable) _selectionCheck(selected),
+                SizedBox(width: MediaQuery.textScalerOf(context).scale(72), child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(MC.clock(conversation.startTime), softWrap: false, style: MC.metaNum))),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -380,14 +392,7 @@ class ConversationTile extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                           ],
-                          Text(
-                            isAdj ? '${conversation.timeRangeLabel} | ADJ' : conversation.timeRangeLabel,
-                            style: TextStyle(
-                              color: isPassthrough ? Colors.grey.shade400 : Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                          Flexible(child: Text(shownTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: MC.title.copyWith(color: isPassthrough ? MC.text2 : MC.text))),
                           if (conversation.forceSynced) ...[
                             const SizedBox(width: 6),
                             const Icon(Icons.bolt, color: Colors.amber, size: 16),
@@ -401,22 +406,27 @@ class ConversationTile extends StatelessWidget {
                           ],
                         ],
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        subtitle,
-                        style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
+                      const SizedBox(height: 2),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(isPassthrough ? MC.length(conversation.duration.inMilliseconds) : '${MC.length(conversation.duration.inMilliseconds)}${action != null ? '' : '  ·  ${conversation.sizeLabel}'}', style: MC.meta),
+                          if (!selectionActive && !isPassthrough) uploadIcon,
+                        ],
                       ),
                     ],
                   ),
                 ),
                 if (!selectionActive) ...[
-                  if (isPassthrough) ...[
-                    Icon(Icons.send_rounded, size: 16, color: Colors.deepPurpleAccent.withValues(alpha: 0.8)),
-                    const SizedBox(width: 6),
-                  ] else ...[
-                    uploadIcon,
-                    FaIcon(FontAwesomeIcons.chevronRight, color: Colors.grey.shade600, size: 14),
-                  ],
+                  const SizedBox(width: 8),
+                  if (isPassthrough)
+                    Padding(padding: const EdgeInsets.only(top: 4), child: Icon(Icons.send_rounded, size: 16, color: MC.accent.withValues(alpha: 0.8)))
+                  else if (action != null)
+                    action!
+                  else
+                    const Padding(padding: EdgeInsets.only(top: 4), child: Icon(Icons.chevron_right, color: MC.text2, size: 20)),
                 ],
               ],
             ),
@@ -468,19 +478,10 @@ class GhostRow extends StatelessWidget {
     required this.onToggleSelection,
   });
 
-  static String _durationLabel(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes % 60;
-    if (h > 0) return '${h}h ${m}m';
-    if (d.inMinutes > 0) return '${m}m';
-    return '${d.inSeconds}s';
-  }
+  static String _durationLabel(Duration d) => MC.length(d.inMilliseconds);
 
   @override
   Widget build(BuildContext context) {
-    final timeRange = '${fmtHourMin(discard.startTime)}–${fmtHourMin(discard.endTime)}';
-    // Show the recorded-audio length (what Recover yields), not the wall-clock
-    // span, so a ghost reads as the length of the clip it produces.
     final dur = _durationLabel(discard.audioDuration);
     final subLabel = discard.isMuted
         ? 'Muted'
@@ -497,33 +498,26 @@ class GhostRow extends StatelessWidget {
       onTap: selectionActive ? (selectable ? onToggleSelection : null) : onTap,
       onLongPress:
           selectionActive ? (selectable ? onToggleSelection : null) : () => onEnterSelection(rowAnchorDy(context)),
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: MC.border))),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (selectionActive && selectable) _selectionCheck(selected),
+            SizedBox(width: MediaQuery.textScalerOf(context).scale(72), child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(MC.clock(discard.startTime), softWrap: false, style: MC.metaNum))),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    timeRange,
-                    style: TextStyle(
-                      color: active ? Colors.white : Colors.grey.shade600,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '$subLabel  ·  $dur',
-                    style: TextStyle(color: active ? Colors.grey.shade400 : Colors.grey.shade700, fontSize: 12),
-                  ),
+                  Text('Not kept', style: MC.title.copyWith(color: active ? MC.text : MC.text3)),
+                  const SizedBox(height: 2),
+                  Text('$subLabel  ·  $dur', style: MC.meta),
                 ],
               ),
             ),
-            if (!selectionActive) FaIcon(FontAwesomeIcons.chevronRight, color: Colors.grey.shade800, size: 12),
+            if (!selectionActive) const Padding(padding: EdgeInsets.only(top: 4, left: 8), child: Icon(Icons.chevron_right, color: MC.text3, size: 20)),
           ],
         ),
       ),
@@ -575,7 +569,7 @@ Future<void> showDiscardSheet(
               width: double.infinity,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepPurpleAccent,
+                  backgroundColor: MC.accent,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -650,6 +644,13 @@ class BatchCard extends StatelessWidget {
   final UploadStatus Function(Conversation) uploadStatus;
   final int Function(Conversation) uploadCount;
   final bool Function(String) isUploading;
+
+  /// With a server set up: the one state chip for a row, in place of the upload icon.
+  final Widget Function(Conversation)? stateChip;
+  final Widget? Function(Conversation)? stateAction;
+
+  /// The title the server gave a recording, when it has one.
+  final String? Function(Conversation)? titleFor;
   final void Function(Conversation) onConversationTap;
   final void Function(MarkerConversation) onMarkerTap;
   final void Function(List<Conversation>) onExportAll;
@@ -693,6 +694,9 @@ class BatchCard extends StatelessWidget {
     this.markersOnly = false,
     required this.uploadStatus,
     required this.uploadCount,
+    this.stateChip,
+    this.stateAction,
+    this.titleFor,
     required this.isUploading,
     required this.onConversationTap,
     required this.onMarkerTap,
@@ -750,40 +754,33 @@ class BatchCard extends StatelessWidget {
       for (final d in discards) _Row.ghost(d),
     ]..sort((a, b) => b.startTime.compareTo(a.startTime));
 
-    return Card(
-      color: const Color(0xFF1C1C1E),
-      margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      batch.dateString,
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  // Day actions collapse into one overflow menu on the header, so
-                  // the common whole-day shortcuts are reachable without scrolling
-                  // and stay out of the way of the per-row multi-select path.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.only(left: 16),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: MC.border))),
+          child: Row(
+            children: [
+              Expanded(
+                child: Row(children: [
+                  Flexible(child: Text(dayWord(batch.date, DateTime.now()), maxLines: 1, overflow: TextOverflow.ellipsis, style: MC.title)),
+                ]),
+              ),
                   if (!inSelection)
                     PopupMenuButton<String>(
                       tooltip: 'Day actions',
-                      color: const Color(0xFF2C2C2E),
+                      color: MC.pop,
                       // `child:` (not `icon:`) avoids IconButton's 48px min box,
                       // so the glyph sits near the card's right edge — matching
                       // the date's 16px inset on the left. Right padding 0 keeps
                       // it close to the edge; left/vertical padding hold the tap
                       // target.
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
-                        child: FaIcon(FontAwesomeIcons.ellipsisVertical, size: 16, color: Colors.grey.shade400),
+                      child: const SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Center(child: FaIcon(FontAwesomeIcons.ellipsisVertical, size: 16, color: MC.text2)),
                       ),
                       onSelected: (value) {
                         switch (value) {
@@ -857,10 +854,9 @@ class BatchCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
+            ],
+          ),
+        ),
             ...items.map((r) {
               if (r.discard != null) {
                 final d = r.discard!;
@@ -895,20 +891,23 @@ class BatchCard extends StatelessWidget {
                 onToggleSelection: () => onToggleSelection(c.file.path),
                 onConversationTap: onConversationTap,
                 onDeleteMarkerConversation: onDeleteMarkerConversation,
-                uploadIcon: UploadIconButton(
-                  conversation: c,
-                  anyIntegrationEnabled: anyIntegrationEnabled,
-                  isUploading: uploadKey != null && isUploading(uploadKey),
-                  uploadStatus: uploadStatus(c),
-                  integrationCount: uploadCount(c),
-                ),
+                title: titleFor?.call(c),
+                action: stateAction?.call(c),
+                uploadIcon: stateChip != null
+                    ? stateChip!(c)
+                    : UploadIconButton(
+                        conversation: c,
+                        anyIntegrationEnabled: anyIntegrationEnabled,
+                        isUploading: uploadKey != null && isUploading(uploadKey),
+                        uploadStatus: uploadStatus(c),
+                        integrationCount: uploadCount(c),
+                      ),
                 onMarkerTap: onMarkerTap,
               );
               return _anchored(c.file.path, tile);
             }),
-          ],
-        ),
-      ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }

@@ -668,7 +668,7 @@ class _DeviceSettingsState extends State<DeviceSettings> {
 
     return Material(
       color: const Color(0xFF1C1C1E),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(6),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -825,7 +825,7 @@ class _DeviceSettingsState extends State<DeviceSettings> {
 
     return Material(
       color: const Color(0xFF1C1C1E),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(6),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -1310,7 +1310,7 @@ class _DeviceSettingsState extends State<DeviceSettings> {
   Widget _buildCustomizationSection() {
     return Material(
       color: const Color(0xFF1C1C1E),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(6),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -1469,7 +1469,7 @@ class _DeviceSettingsState extends State<DeviceSettings> {
   Widget _buildActionsSection(DeviceProvider provider) {
     return Material(
       color: const Color(0xFF1C1C1E),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(6),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -1599,14 +1599,14 @@ class _DeviceSettingsState extends State<DeviceSettings> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(32),
-      decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(6)),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: 64,
             height: 64,
-            decoration: BoxDecoration(color: const Color(0xFF2A2A2E), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: const Color(0xFF2A2A2E), borderRadius: BorderRadius.circular(6)),
             child: Center(
                 child: FaIcon(!isBluetoothEnabled ? FontAwesomeIcons.bluetooth : FontAwesomeIcons.linkSlash,
                     color: Colors.grey.shade500, size: 24)),

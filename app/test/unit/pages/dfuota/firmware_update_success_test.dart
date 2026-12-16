@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:omi/backend/schema/bt_device/bt_device.dart';
 import 'package:omi/pages/dfuota/firmware_mixin.dart';
 import 'package:omi/pages/dfuota/firmware_update.dart';
-import 'package:omi/pages/recordings/recordings_page.dart';
+import 'package:omi/pages/shell/app_shell.dart';
 import 'package:omi/pages/settings/find_devices_page.dart';
 import 'package:omi/providers/device_provider.dart';
 
@@ -184,7 +184,7 @@ void main() {
       await tester.ensureVisible(find.text('Done'));
       await tester.tap(find.text('Done'));
 
-      expect(observer.pushedPages(builderContext), [isA<RecordingsPage>(), isA<FindDevicesPage>()]);
+      expect(observer.pushedPages(builderContext), [isA<AppShell>(), isA<FindDevicesPage>()]);
 
       await tester.pumpWidget(const SizedBox());
     });
@@ -222,7 +222,7 @@ void main() {
       await tester.tap(find.text('Done'));
 
       expect(provider.firmwareStateReset, isTrue);
-      expect(observer.pushedPages(builderContext), [isA<RecordingsPage>(), isA<FindDevicesPage>()]);
+      expect(observer.pushedPages(builderContext), [isA<AppShell>(), isA<FindDevicesPage>()]);
 
       // Drop the tree before any frame can build those pages.
       await tester.pumpWidget(const SizedBox());
@@ -255,7 +255,7 @@ void main() {
       await tester.ensureVisible(find.text('Done'));
       await tester.tap(find.text('Done'));
 
-      expect(observer.pushedPages(builderContext), [isA<RecordingsPage>()]);
+      expect(observer.pushedPages(builderContext), [isA<AppShell>()]);
 
       await tester.pumpWidget(const SizedBox());
     });
@@ -302,7 +302,7 @@ void main() {
       await tester.ensureVisible(find.text('Pair manually instead'));
       await tester.tap(find.text('Pair manually instead'));
 
-      expect(observer.pushedPages(builderContext), [isA<RecordingsPage>(), isA<FindDevicesPage>()]);
+      expect(observer.pushedPages(builderContext), [isA<AppShell>(), isA<FindDevicesPage>()]);
       expect(provider.firmwareStateReset, isTrue);
 
       await tester.pumpWidget(const SizedBox());
@@ -322,7 +322,7 @@ void main() {
       observer.pushed.clear();
       await tester.tap(find.byTooltip('Back'));
 
-      expect(observer.pushedPages(builderContext), [isA<RecordingsPage>(), isA<FindDevicesPage>()],
+      expect(observer.pushedPages(builderContext), [isA<AppShell>(), isA<FindDevicesPage>()],
           reason: 'back must reach the manual re-pair, not pop to a page that cannot do it');
 
       await tester.pumpWidget(const SizedBox());
@@ -383,7 +383,7 @@ void main() {
       await tester.ensureVisible(find.text('Done'));
       await tester.tap(find.text('Done'));
 
-      expect(observer.pushedPages(builderContext), [isA<RecordingsPage>()]);
+      expect(observer.pushedPages(builderContext), [isA<AppShell>()]);
       await tester.pumpWidget(const SizedBox());
     });
 
@@ -431,7 +431,7 @@ void main() {
       await tester.ensureVisible(find.text('Done'));
       await tester.tap(find.text('Done'));
 
-      expect(observer.pushedPages(builderContext), [isA<RecordingsPage>()],
+      expect(observer.pushedPages(builderContext), [isA<AppShell>()],
           reason: 'Done must not push a scan list at a user who is paired');
       await tester.pumpWidget(const SizedBox());
     });
@@ -497,7 +497,7 @@ void main() {
       final destinations = FirmwareUpdate.postUpdateDestinations(isReconnected: false);
 
       expect(destinations, hasLength(2));
-      expect(destinations.first, isA<RecordingsPage>(), reason: 'home has to be the base of the stack');
+      expect(destinations.first, isA<AppShell>(), reason: 'home has to be the base of the stack');
       expect(destinations.last, isA<FindDevicesPage>());
     });
 
@@ -505,7 +505,7 @@ void main() {
       final destinations = FirmwareUpdate.postUpdateDestinations(isReconnected: true);
 
       expect(destinations, hasLength(1));
-      expect(destinations.single, isA<RecordingsPage>());
+      expect(destinations.single, isA<AppShell>());
       expect(destinations.whereType<FindDevicesPage>(), isEmpty,
           reason: 'a connected user cannot act on the scan list — it would only need dismissing');
     });

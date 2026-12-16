@@ -7,6 +7,7 @@ import 'package:omi/capture/capture_policy.dart';
 import 'package:omi/gen/pigeon_communicator.g.dart';
 import 'package:omi/integrations/connectors/texzel_server/server_pins.dart';
 import 'package:omi/integrations/connectors/texzel_server/texzel_server_api.dart';
+import 'package:omi/integrations/texzel/offline_list.dart';
 import 'package:omi/integrations/texzel/relay/firmware_installer.dart';
 import 'package:omi/integrations/texzel/relay/mcumgr_installer.dart';
 import 'package:omi/integrations/texzel/relay/native_ble_layer.dart';
@@ -164,6 +165,7 @@ class RelayService extends ChangeNotifier {
   Future<PairingResult> pairWithCode(PairingOffer offer, {String deviceName = ''}) async {
     final result = await RelayPairing().redeem(offer, deviceName: deviceName, platform: Platform.operatingSystem, app: '${Brand.name} app');
     if (!result.ok) return result;
+    OfflineList.forget(); // a new pairing is a new trust: the saved recordings list of the old server goes
     await _prefs.setTexzelServerUrl(result.server);
     await _prefs.setTexzelServerPins(result.pins.stored);
     await _prefs.setTexzelServerToken(result.token);

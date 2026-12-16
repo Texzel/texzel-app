@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -57,13 +58,13 @@ class SyncProcessCard extends StatelessWidget {
     String tooltipText = '';
     bool showProgress = false;
     double? progressValue;
-    Color progressColor = Colors.deepPurpleAccent;
+    Color progressColor = MC.accent;
 
     switch (data.state) {
       case SyncProcessState.idle:
         mainText = 'Sync and Process Now';
-        subText = 'Syncs files from device and prepares conversations';
-        iconBg = Colors.deepPurpleAccent;
+        subText = 'Syncs files from the recorder and prepares recordings';
+        iconBg = MC.accent;
         iconChild = const FaIcon(
           FontAwesomeIcons.rotate,
           color: Colors.white,
@@ -78,7 +79,7 @@ class SyncProcessCard extends StatelessWidget {
         subText = data.totalCount > 0
             ? '${data.syncedCount} of ${data.totalCount} segments synced$speedStr'
             : (data.isForcePipeline ? 'Rotating segment…' : 'Scanning device…');
-        iconBg = Colors.deepPurpleAccent;
+        iconBg = MC.accent;
         iconChild = const SizedBox(
           width: 16,
           height: 16,
@@ -90,7 +91,7 @@ class SyncProcessCard extends StatelessWidget {
         progressValue = data.totalCount > 0 ? (data.syncedCount / data.totalCount).clamp(0.0, 1.0) : null;
 
       case SyncProcessState.processing:
-        mainText = 'Preparing conversations';
+        mainText = 'Preparing recordings';
         // Mirror the notification logic: show "Calculating…" until the total is
         // known (totalMinutes == 0 during the async byte-count) so the card never
         // flashes "< 1 min" for a large backlog.
@@ -101,7 +102,7 @@ class SyncProcessCard extends StatelessWidget {
                 : (data.minutesRemaining >= 1
                     ? '~${data.minutesRemaining.ceil()} min of audio to process'
                     : '< 1 min of audio to process'));
-        iconBg = Colors.deepPurpleAccent;
+        iconBg = MC.accent;
         iconChild = const SizedBox(
           width: 16,
           height: 16,

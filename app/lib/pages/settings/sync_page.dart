@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -646,8 +647,8 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
         context,
         () => Navigator.of(context).pop(false),
         () => Navigator.of(context).pop(true),
-        'Delete Phone Conversations',
-        'This will permanently delete finalized recordings and conversations on this phone, including any open conversation in progress. This action cannot be undone. Continue?',
+        'Delete phone recordings',
+        'This will permanently delete finalized recordings on this phone, including any open recording in progress. This action cannot be undone. Continue?',
         confirmText: 'Delete',
       ),
     );
@@ -657,7 +658,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
     }
     setState(() {
       _isSyncing = true;
-      _statusMessage = 'Deleting phone conversations...';
+      _statusMessage = 'Deleting phone recordings...';
     });
     try {
       final directory = await getApplicationDocumentsDirectory();
@@ -695,7 +696,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
 
       if (!mounted) return;
       setState(() {
-        _statusMessage = 'Delete Complete. Phone conversations cleared.';
+        _statusMessage = 'Delete Complete. Phone recordings cleared.';
         _isSyncing = false;
       });
     } catch (e) {
@@ -1158,7 +1159,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
                 LinearProgressIndicator(
                   value: _progress,
                   backgroundColor: Colors.grey.shade800,
-                  color: Colors.deepPurpleAccent,
+                  color: MC.accent,
                   minHeight: 8,
                 ),
                 const SizedBox(height: 32),
@@ -1250,9 +1251,9 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
                 ),
                 const SizedBox(height: 12),
                 DebugButton(
-                  label: 'Delete Phone Conversations',
+                  label: 'Delete phone recordings',
                   description:
-                      'Permanently deletes decoded recordings on this phone — finalized conversations and in-progress drafts.',
+                      'Permanently deletes decoded recordings on this phone — finalized recordings and in-progress drafts.',
                   icon: FontAwesomeIcons.trashCan,
                   color: Colors.redAccent,
                   onTap: _deleteAllConversations,
@@ -1297,7 +1298,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
             ),
             value: SharedPreferencesUtil().companionDeviceEnabled,
             onChanged: (value) => _setCompanionDevicePairing(value),
-            activeThumbColor: Colors.deepPurpleAccent,
+            activeThumbColor: MC.accent,
           ),
         ),
         const SizedBox(height: 12),
@@ -1319,7 +1320,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
             await WakelockPlus.toggle(enable: val);
             setState(() {});
           },
-          activeThumbColor: Colors.deepPurpleAccent,
+          activeThumbColor: MC.accent,
         ),
       ),
       const SizedBox(height: 12),
@@ -1360,7 +1361,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
               }
               setState(() {});
             },
-            activeThumbColor: Colors.deepPurpleAccent,
+            activeThumbColor: MC.accent,
           ),
           if (SharedPreferencesUtil().devLogsToFileEnabled) ...[
             const SizedBox(height: 12),
@@ -1372,13 +1373,13 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
                   child: OutlinedButton(
                     onPressed: _shareDebugLogs,
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Colors.deepPurpleAccent, width: 1),
+                      side: const BorderSide(color: MC.accent, width: 1),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                     child: const Text(
                       'Share Logs',
-                      style: TextStyle(color: Colors.deepPurpleAccent, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: MC.accent, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ),
@@ -1411,7 +1412,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
 
   Widget _optionCard({required Widget child}) => Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(6)),
         child: child,
       );
 
@@ -1510,7 +1511,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
             ),
             value: on,
             onChanged: _onAdjustmentModeToggled,
-            activeThumbColor: Colors.deepPurpleAccent,
+            activeThumbColor: MC.accent,
             contentPadding: EdgeInsets.zero,
           ),
           if (on) ...[
@@ -1521,14 +1522,14 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
             OutlinedButton(
               onPressed: _copyAdjustmentBinsForReprocessing,
               style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Colors.deepPurpleAccent, width: 1),
+                side: const BorderSide(color: MC.accent, width: 1),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 minimumSize: const Size(double.infinity, 0),
               ),
               child: const Text(
                 'Copy Bins for Reprocessing',
-                style: TextStyle(color: Colors.deepPurpleAccent, fontWeight: FontWeight.bold),
+                style: TextStyle(color: MC.accent, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 8),
@@ -1580,7 +1581,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
             () => Navigator.of(context).pop(false),
             () => Navigator.of(context).pop(true),
             'Finalize Current Recording?',
-            'You have a recording in progress. Turning on Adjustment Mode will finalize it into a conversation. Continue?',
+            'You have a recording in progress. Turning on Adjustment Mode will finalize it into a recording. Continue?',
             confirmText: 'Finalize & Continue',
           ),
         );
@@ -1886,7 +1887,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
         Switch(
           value: capturing,
           onChanged: _diagLogBusy ? null : (val) => _setEventCaptureEnabled(val, devProvider),
-          activeThumbColor: Colors.deepPurpleAccent,
+          activeThumbColor: MC.accent,
         ),
       ],
     );
@@ -1917,7 +1918,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
             ],
           ),
         ),
-        Switch(value: enabled, onChanged: _setDiagnosticsEnabled, activeThumbColor: Colors.deepPurpleAccent),
+        Switch(value: enabled, onChanged: _setDiagnosticsEnabled, activeThumbColor: MC.accent),
       ],
     );
   }
@@ -2386,7 +2387,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
                 onPressed: ready ? _copyDiagnosticsSnapshot : null,
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(
-                    color: ready ? Colors.deepPurpleAccent : Colors.deepPurpleAccent.withValues(alpha: 0.3),
+                    color: ready ? MC.accent : MC.accent.withValues(alpha: 0.3),
                     width: 1,
                   ),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -2395,7 +2396,7 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
                 child: Text(
                   'Copy snapshot',
                   style: TextStyle(
-                    color: ready ? Colors.deepPurpleAccent : Colors.deepPurpleAccent.withValues(alpha: 0.4),
+                    color: ready ? MC.accent : MC.accent.withValues(alpha: 0.4),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -2644,13 +2645,13 @@ class _SyncPageState extends State<SyncPage> implements IWalSyncProgressListener
               child: OutlinedButton(
                 onPressed: _diagLogBusy ? null : () => _runDiagLogAction(() => devProvider.pullDiagLog()),
                 style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Colors.deepPurpleAccent, width: 1),
+                  side: const BorderSide(color: MC.accent, width: 1),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   padding: const EdgeInsets.symmetric(vertical: 10),
                 ),
                 child: Text(
                   _diagLogBusy ? 'Working…' : 'Pull now',
-                  style: const TextStyle(color: Colors.deepPurpleAccent, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: MC.accent, fontWeight: FontWeight.bold),
                 ),
               ),
             ),

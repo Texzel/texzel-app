@@ -15,7 +15,6 @@ void main() {
         'diagnostics text that goes to the clipboard. The lint test covers it.',
     'lib/pages/dfuota/firmware_update.dart': 'Shows only FirmwareKinds texts. stock_firmware_guard_test.dart checks those with the test brand.',
     'lib/pages/dfuota/firmware_mixin.dart': 'A mixin. It hands FirmwareKinds texts to the screen. stock_firmware_guard_test.dart checks them with the test brand.',
-    'lib/pages/texzel/memo_button.dart': 'TexzelAppBarActions needs a live MemoService and a connected server. Its one brand string is a tooltip. The lint test covers it.',
   };
 
   final root = repoRoot();

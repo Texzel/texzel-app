@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MethodChannel;
 import 'package:omi/utils/debug_log_manager.dart';
 import 'package:omi/utils/logger.dart';
-import 'package:omi/pages/recordings/recordings_page.dart';
+import 'package:omi/pages/shell/app_shell.dart';
 import 'package:omi/integrations/texzel/capture/capture_host.dart';
 import 'package:omi/pages/texzel/pair_link.dart';
 import 'package:omi/backend/preferences.dart';
@@ -226,7 +226,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         navigatorKey: PairLink.navigatorKey,
         title: Brand.name,
         theme: brandTheme(ThemeData.dark()),
-        home: const RecordingsPage(),
+        home: const AppShell(),
       ),
     );
   }

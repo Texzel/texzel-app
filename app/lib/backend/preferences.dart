@@ -288,6 +288,9 @@ class SharedPreferencesUtil {
   bool get use24HourTime => getBool('use24HourTime', defaultValue: false);
   set use24HourTime(bool value) => saveBool('use24HourTime', value);
 
+  /// True when the owner chose a time format in the app. If not, the phone's own setting decides.
+  bool get hasTimeFormatSetting => _preferences?.containsKey('use24HourTime') == true;
+
   // Whether the "Debug Tools" entry is shown in the settings drawer. Default off,
   // so debug tooling is hidden until explicitly enabled in App Settings.
   bool get showDebugMenu => getBool('showDebugMenu', defaultValue: false);

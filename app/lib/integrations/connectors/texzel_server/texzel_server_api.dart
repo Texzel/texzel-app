@@ -191,6 +191,10 @@ class TexzelServerApi {
   Future<ApiResponse> putJson(String path, Map<String, Object?> body) => _send(() =>
       _client.put(_uri(path), headers: {..._auth, 'Content-Type': 'application/json'}, body: jsonEncode(body)));
 
+  /// A PATCH of a `/api/v1/...` path: the same pinned client, token and error path as the calls above.
+  Future<ApiResponse> patchJson(String path, Map<String, Object?> body) => _send(() =>
+      _client.patch(_uri(path), headers: {..._auth, 'Content-Type': 'application/json'}, body: jsonEncode(body)));
+
   Future<ApiResponse> deleteJson(String path) => _send(() => _client.delete(_uri(path), headers: _auth));
 
   /// `POST /api/v1/relays/<id>/report`: [body] is the canonical JSON of the report. The headers (platform, app, and the Android security patch level) say what the Relay page

@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -176,7 +177,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1C1C1E),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         title: const Text('Discard changes?', style: TextStyle(color: Colors.white)),
         content: const Text(
           'Your changes have not been saved.',
@@ -185,7 +186,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep editing', style: TextStyle(color: Colors.deepPurpleAccent)),
+            child: const Text('Keep editing', style: TextStyle(color: MC.accent)),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -231,7 +232,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                 onPressed: _saveAndPop,
                 child: const Text(
                   'Save',
-                  style: TextStyle(color: Colors.deepPurpleAccent, fontSize: 16, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: MC.accent, fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
           ],
@@ -258,11 +259,11 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: _manualMode ? const Color(0xFF1C1C1E) : const Color(0xFF2C1F4A),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(6),
                       border: Border.all(
                         color: _manualMode
                             ? Colors.white.withValues(alpha: 0.05)
-                            : Colors.deepPurpleAccent.withValues(alpha: 0.4),
+                            : MC.accent.withValues(alpha: 0.4),
                       ),
                     ),
                     child: SwitchListTile(
@@ -289,7 +290,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                               _markDirty();
                             }
                           : null,
-                      activeThumbColor: Colors.deepPurpleAccent,
+                      activeThumbColor: MC.accent,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -300,7 +301,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: const Color(0xFF1C1C1E),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                       ),
                       child: SwitchListTile(
@@ -324,7 +325,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                                 builder: (ctx) => StatefulBuilder(
                                   builder: (ctx, setDialogState) => AlertDialog(
                                     backgroundColor: const Color(0xFF1C1C1E),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                     title: const Text(
                                       'Enable Voice Activity Detection?',
                                       style: TextStyle(color: Colors.white),
@@ -348,7 +349,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                                                 child: Checkbox(
                                                   value: doNotShowAgain,
                                                   onChanged: (v) => setDialogState(() => doNotShowAgain = v ?? false),
-                                                  activeColor: Colors.deepPurpleAccent,
+                                                  activeColor: MC.accent,
                                                   side: const BorderSide(color: Colors.grey),
                                                 ),
                                               ),
@@ -369,7 +370,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                                       ),
                                       TextButton(
                                         onPressed: () => Navigator.of(ctx).pop(true),
-                                        child: const Text('Yes', style: TextStyle(color: Colors.deepPurpleAccent)),
+                                        child: const Text('Yes', style: TextStyle(color: MC.accent)),
                                       ),
                                     ],
                                   ),
@@ -382,7 +383,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                           setState(() => _vadEnabled = value);
                           _markDirty();
                         },
-                        activeThumbColor: Colors.deepPurpleAccent,
+                        activeThumbColor: MC.accent,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -393,7 +394,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: const Color(0xFF1C1C1E),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                         ),
                         child: Column(
@@ -412,7 +413,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                                   icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
                                   underline: const SizedBox(),
                                   style: const TextStyle(
-                                      color: Colors.deepPurpleAccent, fontSize: 16, fontWeight: FontWeight.w500),
+                                      color: MC.accent, fontSize: 16, fontWeight: FontWeight.w500),
                                   items: _kSpeechSensitivityOptions.map((option) {
                                     return DropdownMenuItem(
                                       value: option.$2,
@@ -441,7 +442,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: const Color(0xFF1C1C1E),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                         ),
                         child: Column(
@@ -460,7 +461,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                                   icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
                                   underline: const SizedBox(),
                                   style: const TextStyle(
-                                      color: Colors.deepPurpleAccent, fontSize: 16, fontWeight: FontWeight.w500),
+                                      color: MC.accent, fontSize: 16, fontWeight: FontWeight.w500),
                                   items: [0, 3, 10, 30].map((sec) {
                                     return DropdownMenuItem(
                                       value: sec,
@@ -498,7 +499,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: const Color(0xFF1C1C1E),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                       ),
                       child: Column(
@@ -517,7 +518,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                                 icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
                                 underline: const SizedBox(),
                                 style: const TextStyle(
-                                    color: Colors.deepPurpleAccent, fontSize: 16, fontWeight: FontWeight.w500),
+                                    color: MC.accent, fontSize: 16, fontWeight: FontWeight.w500),
                                 items: [30, 60, 120, 300, 600].map((sec) {
                                   return DropdownMenuItem(
                                     value: sec,
@@ -535,7 +536,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'How long you need to be quiet before a new conversation begins.',
+                            'How long you need to be quiet before a new recording begins.',
                             style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
                           ),
                         ],
@@ -548,7 +549,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: const Color(0xFF1C1C1E),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(6),
                       border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                     ),
                     child: Column(
@@ -567,7 +568,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                               icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
                               underline: const SizedBox(),
                               style: const TextStyle(
-                                  color: Colors.deepPurpleAccent, fontSize: 16, fontWeight: FontWeight.w500),
+                                  color: MC.accent, fontSize: 16, fontWeight: FontWeight.w500),
                               items: [0, 30, 60, 120, 180].map((mins) {
                                 return DropdownMenuItem(
                                   value: mins,
@@ -593,7 +594,7 @@ class _OfflineAudioSettingsPageState extends State<OfflineAudioSettingsPage> {
                               ? (_manualMode
                                   ? 'Recordings continue until you stop them — no time cap.'
                                   : 'Recordings grow until silence ends them — no time cap.')
-                              : 'Forces a cut if a conversation reaches this duration, even without silence.',
+                              : 'Forces a cut if a recording reaches this duration, even without silence.',
                           style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
                         ),
                       ],
@@ -619,7 +620,7 @@ class _BatteryOptimizationCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.red.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: Colors.red.withValues(alpha: 0.35)),
       ),
       child: Row(

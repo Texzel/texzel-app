@@ -100,6 +100,25 @@ void main() {
       api.dispose();
     });
 
+    test('PATCH uses the same key check and token: the right key sends it, a wrong key is refused and nothing reaches the server', () async {
+      final good = await serve('a');
+      addTearDown(good.close);
+      final api = apiFor(good, [pinFile('a')]);
+      expect((await api.patchJson('/api/v1/tasks/7', {'done': true})).ok, isTrue);
+      expect(good.seen, ['PATCH /api/v1/tasks/7 Bearer mt_secret']);
+      api.dispose();
+
+      final impostor = await serve('b');
+      addTearDown(impostor.close);
+      final wrong = apiFor(impostor, [pinFile('a'), 'N' * 43]);
+      await expectLater(
+        wrong.patchJson('/api/v1/tasks/7', {'done': true}),
+        throwsA(isA<NetworkFailure>().having((e) => e.reason, 'reason', NetworkFailure.certificateChanged)),
+      );
+      expect(impostor.seen, isEmpty);
+      wrong.dispose();
+    });
+
     test('the second pin is accepted during a rotation, the api says so, and it can read the new pair of pins', () async {
       final fresh = [pinFile('b'), 'N' * 43];
       final tls = await serve('b', pins: fresh);

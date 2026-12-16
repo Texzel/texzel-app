@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
@@ -15,7 +16,7 @@ class DebugButton extends StatelessWidget {
     required this.label,
     required this.description,
     required this.icon,
-    this.color = Colors.deepPurpleAccent,
+    this.color = MC.accent,
     this.onTap,
   });
 

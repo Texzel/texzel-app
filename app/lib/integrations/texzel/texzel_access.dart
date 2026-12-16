@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:omi/backend/preferences.dart';
 import 'package:omi/integrations/connectors/texzel_server/server_pins.dart';
 import 'package:omi/integrations/connectors/texzel_server/texzel_server_api.dart';
 import 'package:omi/integrations/connectors/texzel_server/texzel_server_connector.dart';
 import 'package:omi/integrations/texzel/memo_controller.dart';
 import 'package:omi/integrations/texzel/memo_lane.dart';
+import 'package:omi/integrations/texzel/offline_list.dart';
 import 'package:omi/integrations/texzel/phone_memo_source.dart';
 import 'package:omi/integrations/texzel/queue_vault.dart';
 import 'package:omi/integrations/texzel/watch/watch_service.dart';
@@ -19,6 +21,10 @@ import 'package:path_provider/path_provider.dart';
 
 export 'package:omi/integrations/connectors/texzel_server/server_pins.dart' show serverCertificateChangedText;
 export 'package:omi/integrations/connectors/texzel_server/texzel_server_api.dart' show ConnectionCheck, TexzelServerApi;
+
+/// None: no server was set up. Connected: set up and switched on. Refused: set up, but switched off (the server refused the token, or
+/// the owner turned it off); the screens stay and Home says "Connect again".
+enum ServerLink { none, connected, refused }
 
 /// What the screens outside `lib/integrations` may ask about the owner's Texzel server.
 /// They never import a connector (`architecture_boundaries_test.dart`); they come through here.
@@ -32,6 +38,25 @@ class TexzelAccess {
         TexzelServerApi.normalizeBase(p.texzelServerUrl).isNotEmpty &&
         p.texzelServerToken.isNotEmpty;
   }
+
+  /// A server address and a token are saved. This says nothing about whether the server answers now or still accepts the
+  /// token: the bottom bar and the server screens depend on this and on nothing else. The token is cleared only by
+  /// [disconnect], so a refused token keeps the screens and Home offers to connect again.
+  static bool isSetUp([SharedPreferencesUtil? prefs]) {
+    final p = prefs ?? SharedPreferencesUtil();
+    return TexzelServerApi.normalizeBase(p.texzelServerUrl).isNotEmpty && p.texzelServerToken.isNotEmpty;
+  }
+
+  /// Where the connection stands, from what is saved. [ServerLink.refused] is a server that was set up and then switched
+  /// off, which the upload does when the server refuses the token.
+  static ServerLink link([SharedPreferencesUtil? prefs]) {
+    final p = prefs ?? SharedPreferencesUtil();
+    if (!isSetUp(p)) return ServerLink.none;
+    return p.texzelServerEnabled ? ServerLink.connected : ServerLink.refused;
+  }
+
+  /// Counts up when the connection is saved, changed or removed from a screen, so the shell can read it again.
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
 
   /// A client for the saved connection (screens that read from the server).
   static TexzelServerApi api([SharedPreferencesUtil? prefs]) {
@@ -61,18 +86,35 @@ class TexzelAccess {
       await prefs.setTexzelServerPins(''); // the pins belong to the server that gave them
       prefs.texzelServerDelivered = [];
       await prefs.clearIncompleteTexzelServerUploads();
+      OfflineList.forget(); // the saved recordings list belongs to the old server
       await WatchService.current?.serverChanged();
     }
     prefs.texzelServerEnabled = true;
+    changes.value++;
   }
 
   static Future<void> disconnect(SharedPreferencesUtil prefs) async {
     prefs.texzelServerEnabled = false;
     await prefs.setTexzelServerToken('');
     await prefs.clearIncompleteTexzelServerUploads();
+    OfflineList.forget();
+    changes.value++;
   }
 
   static String get connectorName => TexzelServerConnector.connectorName;
+
+  /// The id the server keeps for a recording the phone uploaded, made from the recording's upload key by the same
+  /// function the upload uses. Two lists join on this id and on nothing else (never by time). Null when the key is
+  /// empty or missing.
+  static String? serverIdOf(String? uploadKey) {
+    if (uploadKey == null || uploadKey.isEmpty) return null;
+    return TexzelServerConnector.recordingIdOf(IntegrationRecording(
+      id: uploadKey,
+      audioPath: '',
+      startTime: DateTime.fromMillisecondsSinceEpoch(0),
+      duration: Duration.zero,
+    ));
+  }
 }
 
 /// Owns the Memo lane and its button for the life of the process.

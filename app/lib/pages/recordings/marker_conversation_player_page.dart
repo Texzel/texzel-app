@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -268,7 +269,7 @@ class _MarkerConversationPlayerPageState extends State<MarkerConversationPlayerP
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
           rememberedRange
-              ? 'Cropped copy saved to Conversations'
+              ? 'Cropped copy saved to Recordings'
               : 'Cropped copy saved. Could not remember the marker range.',
           style: const TextStyle(color: Colors.white),
         ),
@@ -557,7 +558,7 @@ class _MarkerConversationPlayerPageState extends State<MarkerConversationPlayerP
                   ),
                 )
               : _loadingAudio
-                  ? const Center(child: CircularProgressIndicator(color: Colors.deepPurpleAccent))
+                  ? const Center(child: CircularProgressIndicator(color: MC.accent))
                   : SingleChildScrollView(
                       child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 24),
@@ -589,7 +590,7 @@ class _MarkerConversationPlayerPageState extends State<MarkerConversationPlayerP
                                         height: 140,
                                         child: Center(
                                             child: CircularProgressIndicator(
-                                                color: Colors.deepPurpleAccent, strokeWidth: 2)))
+                                                color: MC.accent, strokeWidth: 2)))
                                     : RecordingCropSelector(
                                         total: _totalDuration,
                                         start: _cropStart,
@@ -636,10 +637,10 @@ class _MarkerConversationPlayerPageState extends State<MarkerConversationPlayerP
                                     thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                                     trackHeight: 3,
                                     overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                                    activeTrackColor: Colors.deepPurpleAccent,
+                                    activeTrackColor: MC.accent,
                                     inactiveTrackColor: Colors.grey.shade800,
-                                    thumbColor: Colors.deepPurpleAccent,
-                                    overlayColor: Colors.deepPurpleAccent.withValues(alpha: 0.2),
+                                    thumbColor: MC.accent,
+                                    overlayColor: MC.accent.withValues(alpha: 0.2),
                                   ),
                                   child: Slider(
                                     value: progressRatio,
@@ -667,7 +668,7 @@ class _MarkerConversationPlayerPageState extends State<MarkerConversationPlayerP
                                     child: Tooltip(
                                       message: _isPlaying ? 'Pause' : 'Play',
                                       child: Material(
-                                        color: Colors.deepPurpleAccent,
+                                        color: MC.accent,
                                         shape: const CircleBorder(),
                                         clipBehavior: Clip.antiAlias,
                                         child: InkWell(
@@ -736,7 +737,7 @@ class _MarkerWaveformPainter extends CustomPainter {
     final visEndBar = (visibleEndRatio * barCount).ceil();
 
     final playedInWindow = Paint()
-      ..color = Colors.deepPurpleAccent
+      ..color = MC.accent
       ..strokeCap = StrokeCap.round;
     final unplayedInWindow = Paint()
       ..color = const Color(0xFF8E8E93)

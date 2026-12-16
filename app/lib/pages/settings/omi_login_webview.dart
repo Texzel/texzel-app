@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -383,7 +384,7 @@ class _OmiLoginWebViewState extends State<OmiLoginWebView> {
           WebViewWidget(controller: _controller),
           if (_isLoading)
             const Center(
-              child: CircularProgressIndicator(color: Colors.deepPurpleAccent),
+              child: CircularProgressIndicator(color: MC.accent),
             ),
           if (_errorMessage != null)
             _ErrorOverlay(
@@ -428,7 +429,7 @@ class _ErrorOverlay extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: onFallback,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepPurpleAccent,
+                  backgroundColor: MC.accent,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -443,7 +444,7 @@ class _ErrorOverlay extends StatelessWidget {
             child: ElevatedButton(
               onPressed: onRetry,
               style: ElevatedButton.styleFrom(
-                backgroundColor: onFallback != null ? Colors.grey.shade800 : Colors.deepPurpleAccent,
+                backgroundColor: onFallback != null ? Colors.grey.shade800 : MC.accent,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),

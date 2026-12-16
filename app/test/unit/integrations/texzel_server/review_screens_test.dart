@@ -218,23 +218,22 @@ void main() {
 
   group('screens', () {
     Widget host(Widget child) => MaterialApp(home: child);
+    Widget dayView(ReviewClient c, DateTime Function() now) => Scaffold(body: SingleChildScrollView(child: ServerDayView(client: c, now: now)));
 
-    testWidgets('Today lists tasks and recordings, a memo is named by its time, a processing one says so', (tester) async {
-      await tester.pumpWidget(host(TodayView(client: client(), now: () => DateTime(2026, 11, 24, 12))));
+    testWidgets('The day on Home lists tasks and recordings, a memo is named Memo with its time at the left, a processing one says so', (tester) async {
+      await tester.pumpWidget(host(dayView(client(), () => DateTime(2026, 11, 24, 12))));
       await tester.pumpAndSettle();
-      expect(find.text('Today'), findsOneWidget);
       expect(find.text('Send the quote'), findsOneWidget);
       expect(find.text('Standup'), findsOneWidget);
-      expect(find.textContaining('Memo at'), findsOneWidget);
-      expect(find.text('Memo'), findsOneWidget);
+      expect(find.text('Memo'), findsNWidgets(2), reason: 'the title and the Memo chip; the time is at the left of the row');
       expect(find.text('Processing'), findsOneWidget);
     });
 
-    testWidgets('brand swap: Today, Search and a recording show no old or new name with the test brand', (tester) async {
+    testWidgets('brand swap: the day, Search and a recording show no old or new name with the test brand', (tester) async {
       useTestBrand();
-      await tester.pumpWidget(host(TodayView(client: client(), now: () => DateTime(2026, 11, 24, 12))));
+      await tester.pumpWidget(host(dayView(client(), () => DateTime(2026, 11, 24, 12))));
       await tester.pumpAndSettle();
-      expectBrandSwapped(tester, page: 'TodayView', showsName: false);
+      expectBrandSwapped(tester, page: 'ServerDayView', showsName: false);
 
       await tester.pumpWidget(host(Scaffold(body: SearchView(client: client()))));
       await tester.pumpAndSettle();
@@ -245,8 +244,8 @@ void main() {
       expectBrandSwapped(tester, page: 'RecordingReviewPage', showsName: false);
     });
 
-    testWidgets('Today shows the failure and a way to try again', (tester) async {
-      await tester.pumpWidget(host(TodayView(client: client(failWith: 500), now: () => DateTime(2026, 11, 24))));
+    testWidgets('The day on Home shows the failure and a way to try again', (tester) async {
+      await tester.pumpWidget(host(dayView(client(failWith: 500), () => DateTime(2026, 11, 24))));
       await tester.pumpAndSettle();
       expect(find.textContaining('problem'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);

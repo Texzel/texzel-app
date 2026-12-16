@@ -1,10 +1,14 @@
 import 'package:omi/integrations/connectors/texzel_server/texzel_server_api.dart';
+import 'package:omi/integrations/texzel/offline_list.dart';
 
 /// The server could not be read. [message] is fit for the screen.
 class ReviewException implements Exception {
-  const ReviewException(this.message, {this.unauthorized = false});
+  const ReviewException(this.message, {this.unauthorized = false, this.unreachable = false});
   final String message;
   final bool unauthorized;
+
+  /// The server did not answer (no network) or answered with a 5xx. The saved list may stand in for it.
+  final bool unreachable;
   @override
   String toString() => message;
 }
@@ -55,18 +59,54 @@ class ReviewRecording {
   bool get failed => state == 'failed';
 
   /// A memo is named by its time (decision 12), never by a title the server has not made yet.
-  String get shownTitle => title.isNotEmpty ? title : '${kind == 'memo' ? 'Memo' : 'Recording'} at ${_hm(startedAt)}';
+  /// The title for a row that already shows the time at its left, so the time is not said twice.
+  String get rowTitle => title.isNotEmpty ? title : (kind == 'memo' ? 'Memo' : 'Recording');
+
+  String get shownTitle => titleWith(_hm);
+
+  /// The same, with the time written by [clock] (the app uses its one time format).
+  String titleWith(String Function(DateTime) clock) => title.isNotEmpty ? title : '${kind == 'memo' ? 'Memo' : 'Recording'} at ${clock(startedAt)}';
 }
 
 String _hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 class ReviewTask {
-  const ReviewTask(this.id, this.text, this.owner, this.due, this.done);
+  const ReviewTask(this.id, this.text, this.owner, this.due, this.done, {this.recordingId = '', this.recordingTitle = '', this.needsReview = false});
   final int id;
   final String text;
   final String owner;
   final String due;
   final bool done;
+
+  /// The recording the task came from. Empty when the server did not say.
+  final String recordingId;
+  final String recordingTitle;
+
+  /// The server suggested it and the owner has not confirmed it.
+  final bool needsReview;
+}
+
+/// One chat in the list.
+class ChatSummary {
+  const ChatSummary(this.id, this.title, this.pinned, this.updatedAt);
+  final String id;
+  final String title;
+  final bool pinned;
+  final DateTime updatedAt;
+}
+
+/// One message of a chat. [fromOwner] is true for the owner's question.
+class ChatLine {
+  const ChatLine(this.fromOwner, this.text);
+  final bool fromOwner;
+  final String text;
+}
+
+/// The server's answer to a question in a chat, and the chat it went to.
+class ChatReply {
+  const ChatReply(this.answer, this.conversationId);
+  final String answer;
+  final String conversationId;
 }
 
 class ReviewDay {
@@ -151,26 +191,52 @@ class AskAnswer {
 /// Reads the server's JSON API for the phone review screens. Every call turns a
 /// refusal or a dead network into a [ReviewException] the screen can show.
 class ReviewClient {
-  ReviewClient(this.api);
+  ReviewClient(this.api, {OfflineList? offline}) : offline = offline ?? OfflineList.shared();
   final TexzelServerApi api;
+
+  /// The last recordings list the server sent. [day] saves to it, and a refused token clears it.
+  final OfflineList offline;
+
+  /// The saved list for this server, or null when there is none.
+  Future<OfflineSnapshot?> saved() async {
+    try {
+      return await offline.read(api.baseUrl);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<ApiResponse> _guard(Future<ApiResponse> Function() call) async {
     try {
       final res = await call();
-      if (res.status == 401) throw const ReviewException('The server did not accept your token. Set up the server connector again.', unauthorized: true);
+      if (res.status == 401) {
+        _forget();
+        throw const ReviewException('The server did not accept your token. Set up the server connector again.', unauthorized: true);
+      }
+      if (res.status == 403) throw const ReviewException('The server did not allow that.');
       if (res.status == 404) throw const ReviewException('The server does not have that.');
-      if (res.isServerFailure) throw ReviewException(res.error.isEmpty ? 'The server had a problem (${res.status}).' : res.error);
+      if (res.isServerFailure) throw ReviewException(res.error.isEmpty ? 'The server had a problem (${res.status}).' : res.error, unreachable: true);
       if (!res.ok && res.status != 303) throw ReviewException(res.error.isEmpty ? 'The server refused (${res.status}).' : res.error);
       return res;
     } on NetworkFailure {
-      throw const ReviewException('Cannot reach the server.');
+      throw const ReviewException('Cannot reach the server.', unreachable: true);
     }
+  }
+
+  /// A refused token deletes the saved list. Never throws.
+  void _forget() {
+    try {
+      offline.clear().ignore();
+    } catch (_) {}
   }
 
   Future<ReviewDay> day(DateTime day) async {
     final date = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+    final epoch = offline.epoch;
     final j = (await _guard(() => api.getJson('/api/v1/days/$date'))).json;
-    return ReviewDay(date, _i(j['duration_ms']), [for (final r in _maps(j['recordings'])) ReviewRecording.fromJson(r)], _tasks(j['tasks']));
+    final recordings = [for (final r in _maps(j['recordings'])) ReviewRecording.fromJson(r)];
+    offline.saveDay(api.baseUrl, date, recordings, epoch: epoch).ignore();
+    return ReviewDay(date, _i(j['duration_ms']), recordings, _tasks(j['tasks']));
   }
 
   List<ReviewTask> _tasks(Object? v) => [
@@ -233,6 +299,46 @@ class ReviewClient {
 
   String audioUrl(String id) => api.audioUrl(id);
   Map<String, String> get audioHeaders => api.authHeaders;
+
+  /// The tasks in one state: `open`, `done` or `review`.
+  Future<List<ReviewTask>> tasks({String state = 'open'}) async {
+    final res = await _guard(() => api.getJson('/api/v1/tasks?state=${Uri.encodeQueryComponent(state)}'));
+    final list = res.data is List ? res.data as List : const [];
+    return [
+      for (final t in list.whereType<Map>())
+        ReviewTask(_i(t['id']), _s(t['text']), _s(t['owner']), _s(t['due']), t['done'] == true,
+            recordingId: _s(t['recording_id']), recordingTitle: _s(t['recording_title']), needsReview: t['needs_review'] == true)
+    ];
+  }
+
+  /// Ticks a task or puts it back to open (`PATCH /api/v1/tasks/<id>`, which needs the tasks:write scope the phone token has).
+  Future<void> setTaskDone(int id, bool done) => _guard(() => api.patchJson('/api/v1/tasks/$id', {'done': done}));
+
+  /// The owner's chats, newest first.
+  Future<List<ChatSummary>> chats() async {
+    final res = await _guard(() => api.getJson('/api/v1/conversations'));
+    final list = res.data is List ? res.data as List : const [];
+    return [
+      for (final c in list.whereType<Map>())
+        ChatSummary(_s(c['id']), _s(c['title']), c['pinned'] == true, DateTime.tryParse(_s(c['updated_at']))?.toLocal() ?? DateTime.fromMillisecondsSinceEpoch(0))
+    ];
+  }
+
+  /// The messages of one chat, oldest first.
+  Future<List<ChatLine>> chatLines(String id) async {
+    final j = (await _guard(() => api.getJson('/api/v1/conversations/${Uri.encodeComponent(id)}'))).json;
+    return [for (final m in _maps(j['messages'])) ChatLine(_s(m['role']) == 'user', _s(m['text']))];
+  }
+
+  /// Asks all recordings. Pass [conversationId] to add to a chat. The answer comes back whole, not streamed.
+  Future<ChatReply> askAll(String question, {String? conversationId}) async {
+    final j = (await _guard(() => api.postJson('/api/v1/ask', {
+          'question': question,
+          'scope': {'kind': 'all'},
+          if (conversationId != null) 'conversation_id': conversationId,
+        }))).json;
+    return ChatReply(_s(j['answer']), _s(j['conversation_id']));
+  }
 
   Future<AskAnswer> ask(String recordingId, String question) async {
     final j = (await _guard(() => api.postJson('/api/v1/ask', {

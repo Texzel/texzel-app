@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:omi/pages/shell/when.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -65,7 +66,7 @@ void main() {
     final client = ReviewClient(TexzelServerApi(baseUrl: 'https://texzel.example.com/', token: 'mt_x', client: mock));
     await tester.pumpWidget(MaterialApp(theme: brandTheme(ThemeData(brightness: Brightness.dark)), home: RecordingReviewPage(id: 'r1', client: client)));
     await tester.pumpAndSettle();
-    final line = tester.widget<Text>(find.text('Priya, due 2026-11-27'));
+    final line = tester.widget<Text>(find.text('Priya  ·  ${dueWord('2026-11-27', DateTime.now())}'));
     expect(tabular(line.style), isFalse);
     expect(line.style?.letterSpacing ?? 0, 0);
   });

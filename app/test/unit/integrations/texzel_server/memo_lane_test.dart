@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'package:omi/backend/preferences.dart';
 import 'package:omi/integrations/connectors/texzel_server/texzel_server_api.dart';
 import 'package:omi/integrations/connectors/texzel_server/texzel_server_connector.dart';
@@ -394,7 +395,7 @@ void main() {
       });
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: MemoNotSent(lane: l))));
       expect(find.text('Memo not sent'), findsOneWidget);
-      expect(find.text('Memo at 09:48'), findsOneWidget);
+      expect(find.text('Memo at ${MC.clock(DateTime(2026, 11, 24, 9, 48))}'), findsOneWidget);
       expect(find.textContaining('recording is in Trash or was deleted'), findsOneWidget);
 
       server.gone.clear();

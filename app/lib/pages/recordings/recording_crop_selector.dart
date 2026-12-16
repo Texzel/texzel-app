@@ -130,7 +130,7 @@ class _RecordingCropSelectorState extends State<RecordingCropSelector> {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(6)),
       child: LayoutBuilder(builder: (context, constraints) {
         final stacked = constraints.maxWidth < 300 || MediaQuery.textScalerOf(context).scale(14) > 18;
         if (stacked) {

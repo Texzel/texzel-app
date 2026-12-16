@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -328,7 +329,7 @@ class _FindDevicesPageState extends State<FindDevicesPage> {
       context: context,
       barrierDismissible: false,
       builder: (c) => const Center(
-        child: CircularProgressIndicator(color: Colors.deepPurpleAccent),
+        child: CircularProgressIndicator(color: MC.accent),
       ),
     );
 
@@ -486,7 +487,7 @@ class _FindDevicesPageState extends State<FindDevicesPage> {
                 : isScanning && displayDevices.isEmpty
                     ? const Center(
                         child: CircularProgressIndicator(
-                          color: Colors.deepPurpleAccent,
+                          color: MC.accent,
                         ),
                       )
                     : displayDevices.isEmpty
@@ -509,7 +510,7 @@ class _FindDevicesPageState extends State<FindDevicesPage> {
                                 ElevatedButton(
                                   onPressed: () => _startScan(userInitiated: true),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.deepPurpleAccent,
+                                    backgroundColor: MC.accent,
                                     foregroundColor: Colors.white,
                                   ),
                                   child: const Text('Scan Again'),
@@ -527,12 +528,12 @@ class _FindDevicesPageState extends State<FindDevicesPage> {
                               final isBonded = _bondedIds.contains(device.id.toUpperCase());
                               return Card(
                                 color: const Color(0xFF1C1C1E),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                 margin: const EdgeInsets.only(bottom: 12),
                                 child: ListTile(
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                                   leading: const CircleAvatar(
-                                    backgroundColor: Colors.deepPurpleAccent,
+                                    backgroundColor: MC.accent,
                                     child: FaIcon(FontAwesomeIcons.microchip, color: Colors.white, size: 18),
                                   ),
                                   title: Text(
@@ -571,7 +572,7 @@ class _FindDevicesPageState extends State<FindDevicesPage> {
                     foregroundColor: Colors.redAccent,
                     elevation: 0,
                     side: const BorderSide(color: Colors.redAccent, width: 1),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: const Text(

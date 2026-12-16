@@ -2,13 +2,27 @@
 
 This page shows how to pair the app with a recorder and with your server, how to use each part of the app, and what it does when something goes wrong.
 
+## The five tabs
+
+| Tab | What is in it |
+|---|---|
+| Home | What needs you, and the latest recordings |
+| Recordings | Every recording by day, on the phone and on the server |
+| Chats | Questions about your recordings, and the answers |
+| Tasks | Open tasks, tasks to review and finished tasks |
+| More | The recorder, the server, memo, watch folders, meetings, connectors, updates and help |
+
+Chats, Tasks and the search button appear when a server is connected.
+
+The recorder at the top of a page shows its battery. Tap it for the recorder page, with Sync, Mute and Device settings. 
+
 ## Pair with a recorder
 
-Open Settings, then Find Devices. Switch the recorder on and pick it from the list. You do not need a server to do this. Without a server, the app can still sync, play, export and copy recordings to a folder.
+Open Home and tap Connect a recorder. Switch the recorder on and pick it from the list. You do not need a server to do this. Without a server, the app can still sync, play, export and copy recordings to a folder.
 
 The app works with recorders that run Texzel firmware. A recorder that still runs the stock Omi firmware is shown as incompatible. The app never sends it a command.
 
-The Recorders page shows what the phone holds and sees: the battery, the free space, the firmware, and whether a recorder is in range. Choose Pair a recorder to add one.
+In More, the Recorders page shows what the phone holds and sees: the battery, the free space, the firmware, and whether a recorder is in range. Choose Pair a recorder to add one.
 
 A recorder talks to one phone at a time. The server keeps an order of phones for each recorder. A phone that ranks higher takes the recorder over when it hears it at minus 75 dBm or stronger for 10 seconds. Connect here puts this phone first at once.
 
@@ -42,7 +56,7 @@ Device Settings sets the LED, the microphone gain, the activity sensitivity and 
 
 ## Memo
 
-The Memo button is on the Recordings page. Choose how it works:
+The Memo button is on Home and on Recordings. In More, under Memo, you choose how it works:
 
 * Tap to talk: tap, speak, tap.
 * Push to talk: hold the button while you speak.
@@ -66,7 +80,7 @@ The app takes a file 10 seconds after it stops changing. The originals stay in p
 
 ## Your server
 
-The Today and Search tabs read from the server. A recording has four tabs: Summary, Transcript, Translation and Ask. Tap a transcript line to play from it. Press and hold a line to mark it.
+Chats, Tasks and search read from the server. A recording has four tabs: Summary, Transcript, Translation and Ask. Tap a transcript line to play from it. Press and hold a line to mark it.
 
 ## Saving and sending elsewhere
 
@@ -83,6 +97,7 @@ The app checks a signed list of releases. It offers an update only when the list
 ## When something fails
 
 * If the server is not reachable, recordings and memos stay on the phone. The app tries again after 2, 5, 10 and 30 seconds, then every 60 seconds. It also tries at once when the network changes.
+* While the server is not reachable, Home and Recordings show the last recordings the app received from it, under the line "Offline. Last updated 14:05". The phone keeps only the title, time, length, state and kind of the newest 50, encrypted. It never keeps texts, tasks or chats. Disconnecting the server, a new server address or a refused token removes the list.
 * If the server refuses a recording (401, 409, 415 or 422), that recording stops. Its audio stays on the phone until you send it again.
 * If the server key matches no pin, the app sends nothing and says "This server's certificate changed. Pair again."
 

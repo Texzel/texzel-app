@@ -380,7 +380,7 @@ void main() {
     final controller = _PriorityController(conversation);
     await openPlayer(tester, controller);
     final actions = tester.widget<AppBar>(find.byType(AppBar)).actions!;
-    final deleteIndex = actions.indexWhere((w) => w is IconButton && w.tooltip == 'Delete conversation');
+    final deleteIndex = actions.indexWhere((w) => w is IconButton && w.tooltip == 'Delete recording');
     expect(actions[deleteIndex - 1], isA<ListenableBuilder>());
     expect(find.byTooltip('Mark as priority'), findsOneWidget);
 
@@ -400,7 +400,7 @@ void main() {
   testWidgets('removal matches deletion styling and Cancel preserves priority', (tester) async {
     final controller = _PriorityController(conversation, priority: true);
     await openPlayer(tester, controller);
-    await tester.tap(find.byTooltip('Delete conversation'));
+    await tester.tap(find.byTooltip('Delete recording'));
     await tester.pumpAndSettle();
     final deletion = tester.widget<AlertDialog>(find.byType(AlertDialog));
     await tester.tap(find.text('Cancel'));
@@ -592,7 +592,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.crops, [(Duration.zero, const Duration(seconds: 10))]);
       expect(controller.savedCrop?.isCropped, isTrue);
-      final message = tester.widget<Text>(find.text('Cropped copy saved to Conversations'));
+      final message = tester.widget<Text>(find.text('Cropped copy saved to Recordings'));
       expect(message.style?.color, Colors.white);
       final snackbar = tester.widget<SnackBar>(find.byType(SnackBar));
       expect(snackbar.backgroundColor, const Color(0xFF303030));
@@ -636,7 +636,7 @@ void main() {
     expect(controller.crops.single.$1.inMilliseconds, greaterThan(2000));
     expect(controller.crops.single.$2.inMilliseconds, lessThan(8000));
     expect(controller.crops.single.$2.inMilliseconds, greaterThan(6000));
-    expect(find.text('Cropped copy saved to Conversations'), findsOneWidget);
+    expect(find.text('Cropped copy saved to Recordings'), findsOneWidget);
     await tester.tap(find.byTooltip('Edit crop'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Save cropped copy'));
@@ -689,7 +689,7 @@ void main() {
     controller.notifyListeners();
     await tester.tap(find.byTooltip('Save cropped copy'));
     await settleAudio(tester);
-    expect(find.text('Cropped copy saved to Conversations'), findsOneWidget);
+    expect(find.text('Cropped copy saved to Recordings'), findsOneWidget);
     expect(controller.savedCrop!.startTime, corrected.add(const Duration(seconds: 2)));
     expect(edl.existsSync(), isFalse);
     final data = jsonDecode(movedEdl.readAsStringSync()) as Map<String, dynamic>;
@@ -734,7 +734,7 @@ void main() {
     expect(tester.widget<IconButton>(save).onPressed, isNull);
     controller.cropGate!.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Cropped copy saved to Conversations'), findsNothing);
+    expect(find.text('Cropped copy saved to Recordings'), findsNothing);
     expect(find.text('Could not save the cropped recording. Please try again.'), findsOneWidget);
     expect(tester.widget<IconButton>(save).onPressed, isNotNull);
     expect(tester.takeException(), isNull);

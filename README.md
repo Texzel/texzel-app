@@ -21,10 +21,10 @@
 
 <table>
 <tr>
-<td align="center"><img src="docs/img/recordings-dark.png" width="200" alt="The recordings list, grouped by day, with start and end time, length and size"></td>
-<td align="center"><img src="docs/img/recording-summary-dark.png" width="200" alt="One recording with its summary, key points and tasks, and tabs for the transcript, translation and questions"></td>
-<td align="center"><img src="docs/img/recorders-dark.png" width="200" alt="The Recorders page with one connected recorder, its signal, battery, free space and firmware"></td>
-<td align="center"><img src="docs/img/memo-dark.png" width="200" alt="The memo sheet while a memo records, with the running time and the Stop and send button"></td>
+<td align="center"><img src="docs/img/home-dark.png" width="200" alt="Home: two open tasks, the latest recordings with their time and length, the Memo button and the five tabs"></td>
+<td align="center"><img src="docs/img/recording-dark.png" width="200" alt="One recording with its summary, key points and tasks, and tabs for the transcript, translation and questions"></td>
+<td align="center"><img src="docs/img/chat-dark.png" width="200" alt="A chat with two questions about a recording and the answers"></td>
+<td align="center"><img src="docs/img/tasks-dark.png" width="200" alt="The Tasks tab with four open tasks, their owners and due dates"></td>
 </tr>
 </table>
 
@@ -33,11 +33,12 @@
 | | |
 |---|---|
 | Recorders | Downloads recordings over Bluetooth from a recorder with [Texzel firmware](https://github.com/Texzel/texzel-fw), and carries on after a lost connection |
-| Recordings | Lists them by day. Play, crop, export, or save them to a folder |
+| Recordings | Lists them by day. Play, crop, export, or save them to a folder. Without a connection you still see the last 50 from your server |
 | Memos | Records up to 60 seconds from the phone's microphone |
 | Meetings | Records a meeting from the phone when your server asks and you tap Record |
 | Watch folders | Sends each new audio file in the folders you choose |
-| Your server | Shows summaries, transcripts, translations and search, and answers questions about a recording |
+| Chats and tasks | Answers questions about your recordings, and lists the tasks that came out of them |
+| Your server | Shows summaries, transcripts and translations, and searches every word |
 | Connection | HTTPS only. It sends nothing to a server whose key it does not know |
 | Updates | Offered only when they match a signed list. Android asks before it installs |
 

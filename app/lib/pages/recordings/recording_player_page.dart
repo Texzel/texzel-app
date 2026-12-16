@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -222,7 +223,7 @@ class _ConversationPlayerPageState extends State<ConversationPlayerPage> {
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(widget.conversation.file.path)],
-        subject: 'Conversation ${widget.conversation.timeRangeLabel}',
+        subject: 'Recording ${widget.conversation.timeRangeLabel}',
       ),
     );
   }
@@ -417,14 +418,14 @@ class _ConversationPlayerPageState extends State<ConversationPlayerPage> {
           _buildPriorityAction(),
           IconButton(
             icon: const FaIcon(FontAwesomeIcons.trashCan, color: Colors.redAccent, size: 20),
-            tooltip: 'Delete conversation',
+            tooltip: 'Delete recording',
             onPressed: () async {
               bool? confirm = await showDialog<bool>(
                 context: context,
                 builder: (c) => AlertDialog(
                   backgroundColor: Colors.grey.shade900,
-                  title: const Text('Delete Conversation', style: TextStyle(color: Colors.white)),
-                  content: const Text('This will permanently delete this conversation. This cannot be undone.',
+                  title: const Text('Delete recording', style: TextStyle(color: Colors.white)),
+                  content: const Text('This will permanently delete this recording. This cannot be undone.',
                       style: TextStyle(color: Colors.white70)),
                   actions: [
                     TextButton(
@@ -444,7 +445,7 @@ class _ConversationPlayerPageState extends State<ConversationPlayerPage> {
                 await RecordingsManager.deleteConversation(widget.conversation);
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Deleted conversation from ${widget.conversation.timeRangeLabel}')),
+                    SnackBar(content: Text('Deleted recording from ${widget.conversation.timeRangeLabel}')),
                   );
                   Navigator.of(context).pop();
                 }
@@ -486,7 +487,7 @@ class _ConversationPlayerPageState extends State<ConversationPlayerPage> {
                   child: SizedBox(
                     height: 120,
                     child: _loadingWaveform
-                        ? const Center(child: CircularProgressIndicator(color: Colors.deepPurpleAccent, strokeWidth: 2))
+                        ? const Center(child: CircularProgressIndicator(color: MC.accent, strokeWidth: 2))
                         : _waveform.isEmpty
                             ? Center(
                                 child: Text('Waveform unavailable',
@@ -529,10 +530,10 @@ class _ConversationPlayerPageState extends State<ConversationPlayerPage> {
                     thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
                     trackHeight: 3,
                     overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                    activeTrackColor: Colors.deepPurpleAccent,
+                    activeTrackColor: MC.accent,
                     inactiveTrackColor: Colors.grey.shade800,
-                    thumbColor: Colors.deepPurpleAccent,
-                    overlayColor: Colors.deepPurpleAccent.withValues(alpha: 0.2),
+                    thumbColor: MC.accent,
+                    overlayColor: MC.accent.withValues(alpha: 0.2),
                   ),
                   child: Slider(
                     value: progressRatio,
@@ -560,7 +561,7 @@ class _ConversationPlayerPageState extends State<ConversationPlayerPage> {
                       child: Tooltip(
                         message: _isPlaying ? 'Pause' : 'Play',
                         child: Material(
-                          color: Colors.deepPurpleAccent,
+                          color: MC.accent,
                           shape: const CircleBorder(),
                           clipBehavior: Clip.antiAlias,
                           child: InkWell(
@@ -660,7 +661,7 @@ class _WaveformPainter extends CustomPainter {
     if (amplitudes.isEmpty) return;
 
     final playedPaint = Paint()
-      ..color = Colors.deepPurpleAccent
+      ..color = MC.accent
       ..strokeCap = StrokeCap.round;
     final unplayedPaint = Paint()
       ..color = const Color(0xFF3A3A3C)

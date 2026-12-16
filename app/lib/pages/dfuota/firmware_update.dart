@@ -8,7 +8,7 @@ import 'package:provider/provider.dart';
 
 import 'package:omi/backend/schema/bt_device/bt_device.dart';
 import 'package:omi/pages/dfuota/firmware_mixin.dart';
-import 'package:omi/pages/recordings/recordings_page.dart';
+import 'package:omi/pages/shell/app_shell.dart';
 import 'package:omi/pages/settings/find_devices_page.dart';
 import 'package:omi/providers/device_provider.dart';
 import 'package:omi/services/devices/firmware_kind.dart';
@@ -35,7 +35,7 @@ class FirmwareUpdate extends StatefulWidget {
   /// the branch can be asserted without standing up either destination page.
   @visibleForTesting
   static List<Widget> postUpdateDestinations({required bool isReconnected}) => [
-        const RecordingsPage(),
+        const AppShell(),
         if (!isReconnected) const FindDevicesPage(),
       ];
 
@@ -642,7 +642,8 @@ class _FirmwareUpdateState extends State<FirmwareUpdate> with FirmwareMixin {
     deviceProvider.resetFirmwareUpdateState();
     // The navigator is captured up front because the stack reset below unmounts this
     // page's context.
-    final navigator = Navigator.of(context);
+    // The root navigator: the page was opened from inside a tab, and the stack to reset is the one of the whole app.
+    final navigator = Navigator.of(context, rootNavigator: true);
     final destinations = FirmwareUpdate.postUpdateDestinations(isReconnected: isReconnected);
     // The first goes on as the new root — replacing the whole stack with a later one
     // would leave it with nothing to pop back to.

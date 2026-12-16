@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
@@ -184,7 +185,7 @@ class _IntegrationSettingsPageState extends State<IntegrationSettingsPage> {
                         ? null
                         : _openOmiLogin,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.deepPurpleAccent,
+                      backgroundColor: MC.accent,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
@@ -418,7 +419,7 @@ class _IntegrationSettingsPageState extends State<IntegrationSettingsPage> {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(6),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -439,7 +440,7 @@ class _IntegrationSettingsPageState extends State<IntegrationSettingsPage> {
               style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
             ),
             value: enabled,
-            activeThumbColor: Colors.deepPurpleAccent,
+            activeThumbColor: MC.accent,
             onChanged: isChecking || (!isConnected && !enabled) ? null : onEnabledChanged,
           ),
           if (automationVisible)
@@ -451,7 +452,7 @@ class _IntegrationSettingsPageState extends State<IntegrationSettingsPage> {
                 style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
               ),
               value: autoUpload && enabled && isConnected,
-              activeThumbColor: Colors.deepPurpleAccent,
+              activeThumbColor: MC.accent,
               onChanged: isChecking || !isConnected || !enabled ? null : onAutoUploadChanged,
             ),
           if (automationVisible && autoUpload && enabled && isConnected && autoUploadSinceMs > 0)

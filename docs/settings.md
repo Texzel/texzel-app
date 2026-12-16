@@ -21,4 +21,4 @@
 | Background sync interval | `backgroundSyncIntervalMinutes` | 30 | How often a background sync becomes due, measured from the last *completed* sync (a manual one counts). `-1` = Manual Only: no schedule, no exact alarm, and the foreground service falls back to connection-only |
 | Show recording mode | `showRecordingMode` | true | Label recordings `Session` / `Ambient/VAD` / `Ambient/AAD` instead of a bare `VAD`/`AAD` |
 | Single recording button | `combineRecordButton` | false | Swap the split Record Start/Stop picker options for one Record Toggle; flipping it normalizes both mode mappings |
-| Debug menu | `showDebugMenu` | false | Reveals the Debug Tools screen in the drawer |
+| Debug menu | `showDebugMenu` | false | Shows Debug Tools in More |

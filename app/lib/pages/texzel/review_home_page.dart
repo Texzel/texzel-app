@@ -1,63 +1,53 @@
 import 'package:flutter/material.dart';
+import 'package:omi/integrations/texzel/offline_list.dart';
 import 'package:omi/integrations/texzel/texzel_access.dart';
-import 'package:omi/integrations/texzel/review_client.dart';
-import 'package:omi/pages/texzel/texzel_connection_page.dart';
 import 'package:omi/brand/texzel_mark.dart';
+import 'package:omi/integrations/texzel/review_client.dart';
+import 'package:omi/pages/shell/when.dart';
 import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'package:omi/pages/texzel/recording_review_page.dart';
+import 'package:omi/pages/texzel/task_row.dart';
 
-/// The review screens: Today and Search, with More leading to the connection.
-/// Everything is read from the owner's Texzel server; nothing here is stored on the phone.
-class ReviewHomePage extends StatefulWidget {
-  const ReviewHomePage({super.key, this.client, this.now});
-  final ReviewClient? client;
-  final DateTime Function()? now;
-
-  @override
-  State<ReviewHomePage> createState() => _ReviewHomePageState();
+/// Opens Search. Without a server there is nothing to search, so the icon that calls this is not shown.
+void openSearch(BuildContext context, {ReviewClient? client}) {
+  Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => Theme(data: MC.theme(context), child: SearchView(client: client ?? ReviewClient(TexzelAccess.api()))),
+  ));
 }
 
-class _ReviewHomePageState extends State<ReviewHomePage> {
-  late final ReviewClient _client = widget.client ?? ReviewClient(TexzelAccess.api());
-  int _tab = 0;
-
-  @override
-  Widget build(BuildContext context) => Theme(
-        data: MC.theme(context),
-        child: Scaffold(
-          body: IndexedStack(index: _tab, children: [
-            TodayView(client: _client, now: widget.now),
-            SearchView(client: _client),
-            const TexzelConnectionView(embedded: true),
-          ]),
-          bottomNavigationBar: NavigationBar(
-            height: 52,
-            backgroundColor: MC.app,
-            indicatorColor: Colors.transparent,
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.today_outlined, color: MC.text3), selectedIcon: Icon(Icons.today, color: MC.accent), label: 'Today'),
-              NavigationDestination(icon: Icon(Icons.search, color: MC.text3), selectedIcon: Icon(Icons.search, color: MC.accent), label: 'Search'),
-              NavigationDestination(icon: Icon(Icons.more_horiz, color: MC.text3), selectedIcon: Icon(Icons.more_horiz, color: MC.accent), label: 'More'),
-            ],
-          ),
-        ),
-      );
-}
-
-class TodayView extends StatefulWidget {
-  const TodayView({super.key, required this.client, this.now});
+/// What the server has for today: the open tasks and the recordings. Read from the owner's Texzel server each time. The phone keeps only
+/// the short list of the last recordings (see [OfflineList]); the tasks are never kept. A token that was refused says "Connect again".
+/// A server that does not answer says so, offers Try again, and shows the saved list under the line "Offline. Last updated 14:05".
+class ServerDayView extends StatefulWidget {
+  const ServerDayView({super.key, required this.client, this.now, this.limit = 5, this.phoneIds = const {}, this.onAllRecordings, this.onUnauthorized, this.onFailed, this.onLoaded});
   final ReviewClient client;
   final DateTime Function()? now;
 
+  /// The server ids of the recordings that are on this phone. A saved row with one of these ids is left out, since the phone row shows it.
+  final Set<String> phoneIds;
+
+  /// How many recordings to list.
+  final int limit;
+
+  /// "All recordings" at the end of the list.
+  final VoidCallback? onAllRecordings;
+
+  /// Told once when the server refused the token.
+  final VoidCallback? onUnauthorized;
+
+  /// The server did not answer or had a problem. Home then shows the phone's own recordings too.
+  final VoidCallback? onFailed;
+
+  /// The day was read. Home then stops showing the phone's own recordings as a stand-in.
+  final VoidCallback? onLoaded;
+
   @override
-  State<TodayView> createState() => _TodayViewState();
+  State<ServerDayView> createState() => ServerDayViewState();
 }
 
-class _TodayViewState extends State<TodayView> {
+class ServerDayViewState extends State<ServerDayView> {
   late Future<ReviewDay> _day;
+  Future<OfflineSnapshot?>? _saved;
   DateTime get _today => (widget.now ?? DateTime.now)();
 
   @override
@@ -66,74 +56,83 @@ class _TodayViewState extends State<TodayView> {
     _day = widget.client.day(_today);
   }
 
-  Future<void> _reload() async {
+  /// Reads the day again.
+  Future<void> reload() async {
     final next = widget.client.day(_today);
-    setState(() => _day = next);
+    setState(() {
+      _day = next;
+      _saved = null;
+    });
     try {
       await next;
     } catch (_) {}
   }
 
-  static const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /// One recording row. A saved row from an earlier day says the day, since the time alone would not.
+  Widget _row(ReviewRecording r, {bool saved = false}) => RecordingRow(
+        key: ValueKey('${saved ? 'saved' : 'live'}-${r.id}'),
+        time: MC.clock(r.startedAt),
+        title: r.rowTitle,
+        facts: [
+          Text(MC.length(r.durationMs), style: MC.meta),
+          if (saved && dayWord(r.startedAt, _today) != 'Today') Text(dayWord(r.startedAt, _today), style: MC.meta),
+          if (r.kind == 'memo') const MChip('Memo', kind: ChipKind.ok),
+          for (final tag in r.tags) MChip(tag),
+          if (r.failed) const MChip('Transcript failed', kind: ChipKind.err) else if (r.processing) const MChip('Processing', kind: ChipKind.proc),
+        ],
+        detail: r.failed ? 'The server could not make the transcript. Open it for the reason.' : null,
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecordingReviewPage(id: r.id, client: widget.client))),
+      );
 
   @override
-  Widget build(BuildContext context) {
-    final t = _today;
-    return Scaffold(
-      appBar: AppBar(
-        title: Row(children: [
-          const TexzelMark(size: 24),
-          const SizedBox(width: 8),
-          const Text('Today'),
-          const SizedBox(width: 8),
-          Text('${_days[t.weekday - 1]} ${t.day} ${_months[t.month - 1]}', style: MC.meta),
-        ]),
-      ),
-      body: FutureBuilder<ReviewDay>(
+  Widget build(BuildContext context) => FutureBuilder<ReviewDay>(
         future: _day,
         builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator(strokeWidth: 2, color: MC.accent));
-          if (snap.hasError) return ErrorLine('${snap.error}', onRetry: _reload);
+          if (snap.connectionState != ConnectionState.done) {
+            return const Padding(padding: EdgeInsets.all(24), child: Center(child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: MC.accent))));
+          }
+          if (snap.hasError) {
+            final e = snap.error;
+            if (e is ReviewException && e.unauthorized) {
+              WidgetsBinding.instance.addPostFrameCallback((_) => widget.onUnauthorized?.call());
+              // Home says it once, as a line that needs the owner.
+              return const SizedBox.shrink();
+            }
+            WidgetsBinding.instance.addPostFrameCallback((_) => widget.onFailed?.call());
+            final retry = ErrorLine('$e', onRetry: reload);
+            if (e is! ReviewException || !e.unreachable) return retry;
+            return FutureBuilder<OfflineSnapshot?>(
+              future: _saved ??= widget.client.saved(),
+              builder: (context, saved) {
+                final list = saved.data;
+                if (list == null) return retry;
+                final rows = list.rows.where((r) => !widget.phoneIds.contains(r.id)).take(widget.limit).toList();
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  retry,
+                  OfflineLine(savedAt: list.savedAt, now: _today),
+                  if (rows.isNotEmpty) SectionHeader('On the server', count: rows.length),
+                  for (final r in rows) _row(r, saved: true),
+                ]);
+              },
+            );
+          }
           final day = snap.data!;
+          WidgetsBinding.instance.addPostFrameCallback((_) => widget.onLoaded?.call());
           final open = day.tasks.where((x) => !x.done).toList();
-          return RefreshIndicator(
-            onRefresh: _reload,
-            child: ListView(children: [
-              if (open.isNotEmpty) ...[
-                SectionHeader('Tasks', count: open.length),
-                for (final task in open)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Container(width: 16, height: 16, margin: const EdgeInsets.only(top: 2, right: 10), decoration: BoxDecoration(border: Border.all(color: MC.text3, width: 1.5), borderRadius: BorderRadius.circular(4))),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(task.text, style: MC.body),
-                        if (task.due.isNotEmpty) Text('Due ${task.due}', style: MC.meta),
-                      ])),
-                    ]),
-                  ),
-              ],
-              SectionHeader('Recordings', count: day.recordings.length, trailing: day.durationMs > 0 ? Text(MC.length(day.durationMs), style: MC.meta) : null),
-              if (day.recordings.isEmpty) const MarkEmpty('Nothing recorded yet today.'),
-              for (final r in day.recordings.reversed)
-                RecordingRow(
-                  time: MC.clock(r.startedAt),
-                  title: r.shownTitle,
-                  facts: [
-                    Text(MC.length(r.durationMs), style: MC.meta),
-                    if (r.kind == 'memo') const MChip('Memo', kind: ChipKind.ok),
-                    for (final tag in r.tags) MChip(tag),
-                    if (r.failed) const MChip('Failed', kind: ChipKind.err) else if (r.processing) const MChip('Processing', kind: ChipKind.proc),
-                  ],
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecordingReviewPage(id: r.id, client: widget.client))),
-                ),
-            ]),
-          );
+          final shown = ([...day.recordings]..sort((a, b) => b.startedAt.compareTo(a.startedAt))).take(widget.limit).toList();
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (open.isNotEmpty) ...[
+              SectionHeader('Tasks', count: open.length),
+              for (final task in open) TaskRow(key: ValueKey('task-${task.id}'), task: task, client: widget.client, now: () => _today),
+            ],
+            SectionHeader('Latest', count: day.recordings.length),
+            if (day.recordings.isEmpty) const MarkEmpty('Nothing recorded yet today.'),
+            for (final r in shown) _row(r),
+            if (widget.onAllRecordings != null && day.recordings.isNotEmpty)
+              Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: Align(alignment: Alignment.centerLeft, child: MButton('All recordings', height: 48, onPressed: widget.onAllRecordings))),
+          ]);
         },
-      ),
-    );
-  }
+      );
 }
 
 class SearchView extends StatefulWidget {
@@ -163,7 +162,6 @@ class _SearchViewState extends State<SearchView> {
     });
   }
 
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   List<TextSpan> _highlight(String line) {
     final lower = line.toLowerCase();
@@ -185,6 +183,7 @@ class _SearchViewState extends State<SearchView> {
             child: TextField(
               controller: _controller,
               onSubmitted: _run,
+              autofocus: true,
               textInputAction: TextInputAction.search,
               style: MC.body,
               decoration: InputDecoration(
@@ -193,7 +192,7 @@ class _SearchViewState extends State<SearchView> {
                 hintStyle: const TextStyle(color: MC.text3),
                 filled: true,
                 fillColor: MC.inset,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: MC.borderStrong)),
                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: MC.borderStrong)),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0x33FFFFFF))),
@@ -219,7 +218,7 @@ class _SearchViewState extends State<SearchView> {
                             facts: const [],
                             detail: null,
                             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecordingReviewPage(id: h.recordingId, client: widget.client, startAtMs: h.tMs))),
-                          ).withLine(h, _highlight(h.line), '${h.startedAt.day} ${_months[h.startedAt.month - 1]}, at ${MC.hms(h.tMs)}'),
+                          ).withLine(h, _highlight(h.line), '${dayWord(h.startedAt, DateTime.now())}, at ${MC.hms(h.tMs)}'),
                       ]);
                     },
                   ),
@@ -233,16 +232,19 @@ extension on RecordingRow {
   Widget withLine(SearchHit hit, List<TextSpan> line, String where) => InkWell(
         onTap: onTap,
         child: Container(
+          constraints: const BoxConstraints(minHeight: 52),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: MC.border))),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 56, child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(time, style: MC.metaNum))),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: MC.title),
-              const SizedBox(height: 2),
-              Text.rich(TextSpan(children: [if (hit.speaker.isNotEmpty) TextSpan(text: '${hit.speaker}: '), ...line]), style: MC.meta),
-              Text(where, style: MC.meta),
-            ])),
+            SizedBox(width: 72, child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(time, softWrap: false, style: MC.metaNum))),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: MC.title),
+                const SizedBox(height: 2),
+                Text.rich(TextSpan(children: [if (hit.speaker.isNotEmpty) TextSpan(text: '${hit.speaker}: '), ...line]), style: MC.meta),
+                Text(where, style: MC.meta),
+              ]),
+            ),
           ]),
         ),
       );

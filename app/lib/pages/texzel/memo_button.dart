@@ -3,54 +3,43 @@ import 'package:omi/backend/preferences.dart';
 import 'package:omi/integrations/texzel/memo_controller.dart';
 import 'package:omi/integrations/texzel/texzel_access.dart';
 import 'package:omi/pages/texzel/texzel_ui.dart';
-import 'package:omi/pages/texzel/review_home_page.dart';
-import 'package:omi/brand/brand.dart';
 
-/// The Recordings AppBar entries for the owner's Texzel server: the Memo button (Record a memo)
-/// and the way into the review screens. Nothing shows until a connection is set up.
-class TexzelAppBarActions extends StatefulWidget {
-  const TexzelAppBarActions({super.key});
+/// Memo: the coral button at the bottom right of Home and Recordings. White text and a white icon on the deeper coral. It is not shown
+/// until a server was set up, because a memo needs one. Tap to talk: a tap opens the sheet and starts, "Stop and send" ends it. Push to talk:
+/// hold the button while speaking.
+class MemoFab extends StatefulWidget {
+  const MemoFab({super.key, this.service, this.controller});
+
+  /// For tests: a controller to use in place of the shared service's.
+  final MemoController? controller;
+
+  /// For tests and pictures: used when no controller is given, in place of starting the shared service.
+  @visibleForTesting
+  static MemoController? debugController;
+
+  /// For tests; the app starts the shared [MemoService].
+  final MemoService? service;
 
   @override
-  State<TexzelAppBarActions> createState() => _TexzelAppBarActionsState();
+  State<MemoFab> createState() => _MemoFabState();
 }
 
-class _TexzelAppBarActionsState extends State<TexzelAppBarActions> {
+class _MemoFabState extends State<MemoFab> {
   final _prefs = SharedPreferencesUtil();
   MemoService? _service;
 
   @override
   void initState() {
     super.initState();
-    MemoService.start(_prefs).then((s) {
-      if (mounted) setState(() => _service = s);
-    });
+    _service = widget.service;
+    if (_service == null && widget.controller == null && MemoFab.debugController == null) {
+      MemoService.start(_prefs).then((s) {
+        if (mounted) setState(() => _service = s);
+      });
+    }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final service = _service;
-    if (service == null || !TexzelAccess.isConnected(_prefs)) return const SizedBox.shrink();
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      if (_prefs.memoButton) MemoButton(service: service, prefs: _prefs),
-      IconButton(
-        tooltip: '${Brand.name} server',
-        icon: const Icon(Icons.dns_outlined, color: Colors.white, size: 20),
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReviewHomePage())),
-      ),
-    ]);
-  }
-}
-
-/// Memo. Tap to talk: a tap opens the sheet and starts, "Stop and send" ends it. Push to talk:
-/// hold the button while speaking.
-class MemoButton extends StatelessWidget {
-  const MemoButton({super.key, required this.service, required this.prefs});
-  final MemoService service;
-  final SharedPreferencesUtil prefs;
-
-  Future<void> _openSheet(BuildContext context) async {
-    final c = service.controller;
+  Future<void> _openSheet(BuildContext context, MemoController c) async {
     await c.start();
     if (!context.mounted) return;
     if (c.error != null) {
@@ -68,34 +57,40 @@ class MemoButton extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final c = service.controller;
-    return ListenableBuilder(
-      listenable: c,
-      builder: (context, _) {
-        final recording = c.recording;
-        final label = recording ? MC.hms(c.elapsed.inMilliseconds) : 'Memo';
-        final button = Container(
-          key: const Key('memo-button'),
-          height: 32,
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: MC.accentDeep, borderRadius: BorderRadius.circular(6)),
-          child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500)),
-        );
-        if (c.pushToTalk) {
-          return GestureDetector(
-            onLongPressStart: (_) => c.pressed(),
-            onLongPressEnd: (_) => c.released(),
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Hold the Memo button while you speak'))),
-            child: button,
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: TexzelAccess.changes,
+        builder: (context, _, __) {
+          final c = widget.controller ?? MemoFab.debugController ?? _service?.controller;
+          if (c == null || !TexzelAccess.isSetUp(_prefs) || !_prefs.memoButton) return const SizedBox.shrink();
+          return ListenableBuilder(
+            listenable: c,
+            builder: (context, _) {
+              final recording = c.recording;
+              final fab = FloatingActionButton.extended(
+                key: const Key('memo-button'),
+                heroTag: null,
+                elevation: 0,
+                focusElevation: 0,
+                hoverElevation: 0,
+                highlightElevation: 0,
+                backgroundColor: MC.accentDeep,
+                foregroundColor: Colors.white,
+                extendedPadding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                icon: Icon(recording ? Icons.stop : Icons.mic, color: Colors.white),
+                label: Text(recording ? MC.hms(c.elapsed.inMilliseconds) : 'Memo', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
+                onPressed: c.pushToTalk
+                    ? () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Hold the Memo button while you speak')))
+                    : (recording ? c.stop : () => _openSheet(context, c)),
+              );
+              if (c.pushToTalk) {
+                return GestureDetector(onLongPressStart: (_) => c.pressed(), onLongPressEnd: (_) => c.released(), child: fab);
+              }
+              return fab;
+            },
           );
-        }
-        return GestureDetector(onTap: recording ? c.stop : () => _openSheet(context), child: button);
-      },
-    );
-  }
+        },
+      );
 }
 
 class MemoSheet extends StatelessWidget {
@@ -119,7 +114,7 @@ class MemoSheet extends StatelessWidget {
               const SizedBox(height: 4),
               const Row(children: [Icon(Icons.circle, size: 8, color: MC.accent), SizedBox(width: 8), Text('Recording. Tap again to send.', style: MC.meta)]),
               Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(MC.hms(c.elapsed.inMilliseconds), style: const TextStyle(color: MC.text, fontSize: 34, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]))),
-              MButton('Stop and send', primary: true, block: true, height: 36, onPressed: () => c.stop()),
+              MButton('Stop and send', primary: true, block: true, height: 48, onPressed: () => c.stop()),
               const Padding(padding: EdgeInsets.only(top: 8), child: Text('Ends by itself at 60 s. The memo stays on this phone until the server confirms it.', style: MC.meta)),
             ]),
           );

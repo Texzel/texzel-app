@@ -69,7 +69,7 @@ class _IntegrationsPageState extends State<IntegrationsPage> {
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
           color: const Color(0xFF1C1C1E),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(6),
           child: ListTile(
             title: Text(id.title,
                 style: TextStyle(

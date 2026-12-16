@@ -12,4 +12,4 @@ dart run build_runner build --delete-conflicting-outputs
 [ -f test/fixtures/tls/a.pem ] || bash test/fixtures/tls/make_fixtures.sh > /dev/null
 
 echo "🧪 Running unit tests..."
-flutter test test/unit/
+flutter test test/unit/ "$@"

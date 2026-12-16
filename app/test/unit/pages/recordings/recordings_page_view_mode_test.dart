@@ -3,17 +3,33 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:omi/backend/preferences.dart';
+import 'package:omi/backend/schema/bt_device/bt_device.dart';
 import 'package:omi/integrations/integration_coordinator.dart';
+import 'package:omi/integrations/texzel/memo_controller.dart';
+import 'package:omi/integrations/texzel/memo_lane.dart';
+import 'package:omi/integrations/texzel/phone_memo_source.dart';
 import 'package:omi/models/recordings/recordings_models.dart';
 import 'package:omi/pages/recordings/batch_card.dart';
 import 'package:omi/pages/recordings/recordings_controller.dart';
+import 'package:omi/pages/shell/when.dart';
+import 'package:omi/pages/texzel/memo_button.dart';
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'package:omi/pages/recordings/recordings_page.dart';
 import 'package:omi/pages/settings/offline_audio_settings_page.dart';
 import 'package:omi/providers/device_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _MemoLane implements MemoLane {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _MemoSource implements MemoPacketSource {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _PageController extends RecordingsController {
   _PageController([List<MarkerConversation> initialMarkers = const [], List<Batch> initialBatches = const []])
@@ -72,6 +88,18 @@ IntegrationCoordinator _emptyIntegrations() {
 }
 
 class _PageDevice extends ChangeNotifier implements DeviceProvider {
+  @override
+  BtDevice? connectedDevice;
+
+  @override
+  BtDevice? pairedDevice;
+
+  @override
+  int batteryLevel = -1;
+
+  @override
+  bool isCharging = false;
+
   @override
   bool isConnected = false;
 
@@ -147,32 +175,113 @@ void main() {
   List<Conversation> visibleRecordings(WidgetTester tester) =>
       tester.widgetList<ConversationTile>(find.byType(ConversationTile)).map((w) => w.conversation).toList();
 
-  testWidgets('mode icons, tooltips and accessibility labels match existing saved values', (tester) async {
-    final semantics = tester.ensureSemantics();
+  testWidgets('the mode lives on the Recorder page, opened from the pill, and not in the Recordings bar', (tester) async {
     final prefs = SharedPreferencesUtil();
-    await tester.pumpWidget(page(_PageController(), _PageDevice()));
-    expect(find.byTooltip('Session mode'), findsOneWidget);
-    expect(tester.getSemantics(find.byTooltip('Session mode')).getSemanticsData().tooltip, 'Session mode');
-    final sessionIcon = tester.widget<FaIcon>(find.descendant(
-      of: find.byTooltip('Session mode'),
-      matching: find.byType(FaIcon),
-    ));
-    expect(sessionIcon.icon, FontAwesomeIcons.handPointer);
-    expect(sessionIcon.size, 20);
-    expect(sessionIcon.color, Colors.grey.shade300);
+    final controller = _PageController();
+    final device = _PageDevice();
+    Future<void> openRecorder() async {
+      await tester.pumpWidget(ChangeNotifierProvider<DeviceProvider>.value(
+        value: device,
+        child: ChangeNotifierProvider<RecordingsController>.value(value: controller, child: MaterialApp(home: RecordingsPage(controller: controller))),
+      ));
+      expect(find.byTooltip('Session mode'), findsNothing);
+      expect(find.byTooltip('Ambient mode'), findsNothing);
+      await tester.tap(find.byKey(const Key('recorder-pill')));
+      await tester.pumpAndSettle();
+    }
+
+    await openRecorder();
+    expect(find.textContaining('You start and stop each recording.'), findsOneWidget);
     prefs.manualMode = false;
     await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(page(_PageController(), _PageDevice()));
-    expect(find.byTooltip('Ambient mode'), findsOneWidget);
-    expect(tester.getSemantics(find.byTooltip('Ambient mode')).getSemanticsData().tooltip, 'Ambient mode');
-    final ambientIcon = tester.widget<FaIcon>(find.descendant(
-      of: find.byTooltip('Ambient mode'),
-      matching: find.byType(FaIcon),
-    ));
-    expect(ambientIcon.icon, FontAwesomeIcons.earListen);
-    expect(ambientIcon.size, 20);
-    expect(ambientIcon.color, Colors.deepPurpleAccent);
-    semantics.dispose();
+    await openRecorder();
+    expect(find.textContaining('It records by itself when it hears speech.'), findsOneWidget);
+    expect(find.byKey(const Key('recorder-mute')), findsOneWidget, reason: 'mute is for Ambient mode only');
+  });
+
+  group('the rows are the rows of Home', () {
+    Future<void> phone(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+    }
+
+    testWidgets('no grey card, a day heading in the words of the web app, the time on the left, then the title and the facts', (tester) async {
+      await phone(tester);
+      final a = recording(14, seconds: 310);
+      await tester.pumpWidget(page(_PageController([], [batch([a])]), _PageDevice()));
+      expect(find.byType(Card), findsNothing, reason: 'the old grey card is gone');
+      expect(find.text(dayWord(DateTime(2026, 9, 26), DateTime.now())), findsOneWidget);
+      expect(find.text(MC.clock(a.startTime)), findsOneWidget);
+      expect(find.text('Recording'), findsOneWidget);
+      expect(tester.getTopLeft(find.text(MC.clock(a.startTime))).dx, lessThan(tester.getTopLeft(find.text('Recording')).dx));
+    });
+
+    testWidgets('the last row scrolls fully above the Memo button', (tester) async {
+      await phone(tester);
+      await SharedPreferencesUtil().setTexzelServerUrl('https://texzel.example.com');
+      await SharedPreferencesUtil().setTexzelServerToken('mt_x');
+      SharedPreferencesUtil().texzelServerEnabled = true;
+      MemoFab.debugController = MemoController(lane: _MemoLane(), source: _MemoSource(), prefs: SharedPreferencesUtil());
+      addTearDown(() => MemoFab.debugController = null);
+      final rows = [for (var h = 1; h <= 12; h++) recording(h)];
+      await tester.pumpWidget(page(_PageController([], [batch(rows)]), _PageDevice()));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('memo-button')), findsOneWidget);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -5000));
+      await tester.pumpAndSettle();
+      final last = find.text(MC.clock(rows.first.startTime));
+      final lowest = find.byType(ConversationTile).evaluate().map((e) => tester.getBottomLeft(find.byWidget(e.widget)).dy).reduce((a, b) => a > b ? a : b);
+      expect(last, findsWidgets);
+      expect(lowest, lessThanOrEqualTo(tester.getTopLeft(find.byKey(const Key('memo-button'))).dy));
+    });
+
+    testWidgets('empty without a recorder: plain words and a bordered Connect a recorder button', (tester) async {
+      await phone(tester);
+      await tester.pumpWidget(page(_PageController([], []), _PageDevice()));
+      expect(find.text('No recordings yet.'), findsOneWidget);
+      expect(find.text('Connect a recorder to get its recordings.'), findsOneWidget);
+      expect(find.text('Connect a recorder'), findsOneWidget);
+      expect(find.text('Connect a Recorder'), findsNothing);
+      expect(find.textContaining('onversation'), findsNothing);
+      final button = tester.widget<TextButton>(find.ancestor(of: find.text('Connect a recorder'), matching: find.byType(TextButton)));
+      expect(button.style!.side!.resolve({}), isNotNull, reason: 'a visible edge like the first-run buttons');
+    });
+
+    testWidgets('empty with a recorder: pull down to get new recordings', (tester) async {
+      await phone(tester);
+      await tester.pumpWidget(page(_PageController([], []), _PageDevice()..isConnected = true));
+      expect(find.text('No recordings yet.'), findsOneWidget);
+      expect(find.text('Pull down to get new recordings from the recorder.'), findsOneWidget);
+      expect(find.text('Connect a recorder'), findsNothing);
+    });
+
+    testWidgets('the bookmark and ghost buttons have a tooltip, a spoken label and a 48 target', (tester) async {
+      await phone(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(page(_PageController([], []), _PageDevice()));
+      expect(find.byTooltip('Toggle markers only'), findsOneWidget);
+      expect(find.byTooltip('Hide ghosts'), findsOneWidget);
+      expect(find.bySemanticsLabel('Show only marked recordings'), findsOneWidget);
+      expect(find.bySemanticsLabel('Show audio that was not kept'), findsOneWidget);
+      for (final t in ['Toggle markers only', 'Hide ghosts']) {
+        final size = tester.getSize(find.byTooltip(t));
+        expect(size.width, greaterThanOrEqualTo(48), reason: t);
+        expect(size.height, greaterThanOrEqualTo(48), reason: t);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a long press still starts selecting, and the day menu is still there', (tester) async {
+      await phone(tester);
+      final a = recording(14);
+      await tester.pumpWidget(page(_PageController([], [batch([a])]), _PageDevice()));
+      expect(find.byTooltip('Day actions'), findsOneWidget);
+      await tester.longPress(find.text(MC.clock(a.startTime)));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Select all'), findsOneWidget);
+    });
   });
 
   testWidgets('recording settings mode copy respects configurable actions', (tester) async {
@@ -198,7 +307,8 @@ void main() {
 
     expect(find.byTooltip('Toggle markers only'), findsOneWidget);
     expect(find.byTooltip('Hide ghosts'), findsOneWidget);
-    expect(find.textContaining('No conversations found.'), findsOneWidget);
+    expect(find.text('No recordings yet.'), findsOneWidget);
+    expect(find.text('Connect a recorder to get its recordings.'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Toggle markers only'));
     await tester.pump();
@@ -276,7 +386,7 @@ void main() {
       expect(visibleRecordings(tester), [newer, older]);
       expect(find.byType(BatchCard), findsOneWidget);
       expect(find.text('2026-09-27'), findsNothing);
-      expect(find.text('2026-09-26'), findsOneWidget);
+      expect(find.text(dayWord(DateTime(2026, 9, 26), DateTime.now())), findsOneWidget, reason: 'the day heading is in the words of the web app');
       expect(tester.widget<ListView>(find.byType(ListView)).controller, same(scrollController));
 
       await tester.tap(find.byTooltip('Toggle markers only'));
@@ -326,7 +436,7 @@ void main() {
             batch([rec])
           ]));
       expect(visibleRecordings(tester), [rec]);
-      expect(find.text('2026-09-26'), findsOneWidget);
+      expect(find.text(dayWord(DateTime(2026, 9, 26), DateTime.now())), findsOneWidget, reason: 'the day heading is in the words of the web app');
       expect(find.text('2026-09-27'), findsNothing);
     });
 
@@ -436,7 +546,7 @@ void main() {
         batch([marked, unmarked])
       ]);
       await pumpListPage(tester, controller);
-      await tester.longPress(find.text(marked.timeRangeLabel));
+      await tester.longPress(find.text(MC.clock(marked.startTime)));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Select all'));
       await tester.pump();

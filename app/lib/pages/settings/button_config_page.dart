@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
@@ -445,7 +446,7 @@ class _ButtonConfigPageState extends State<ButtonConfigPage> {
       padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
         color: const Color(0xFF3A2E12),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: const Color(0xFF7A5C1E)),
       ),
       child: Row(
@@ -506,7 +507,7 @@ class _ButtonConfigPageState extends State<ButtonConfigPage> {
       padding: const EdgeInsets.all(12.0),
       decoration: BoxDecoration(
         color: const Color(0xFF2C2C2E),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         children: [
@@ -539,7 +540,7 @@ class _ButtonConfigPageState extends State<ButtonConfigPage> {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
-              color: selected ? Colors.deepPurpleAccent : Colors.transparent,
+              color: selected ? MC.accent : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
             ),
             alignment: Alignment.center,
@@ -560,7 +561,7 @@ class _ButtonConfigPageState extends State<ButtonConfigPage> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         children: [
@@ -608,7 +609,7 @@ class _ButtonConfigPageState extends State<ButtonConfigPage> {
                 if (_recordToggleSupported) ...[
                   Material(
                     color: const Color(0xFF1C1C1E),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(6),
                     clipBehavior: Clip.antiAlias,
                     child: SwitchListTile(
                       value: _combineRecord,
@@ -619,7 +620,7 @@ class _ButtonConfigPageState extends State<ButtonConfigPage> {
                         'Applies to both modes.',
                         style: TextStyle(color: Colors.white54, fontSize: 12),
                       ),
-                      activeThumbColor: Colors.deepPurpleAccent,
+                      activeThumbColor: MC.accent,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -640,7 +641,7 @@ class _ButtonConfigPageState extends State<ButtonConfigPage> {
                 ),
                 Material(
                   color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(6),
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [

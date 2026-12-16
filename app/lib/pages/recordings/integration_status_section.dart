@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:omi/pages/recordings/recordings_controller.dart';
 import 'package:omi/services/recordings_manager.dart';
@@ -88,7 +89,7 @@ class IntegrationStatusList extends StatelessWidget {
         return Container(
           decoration: BoxDecoration(
             color: const Color(0xFF1C1C1E),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(6),
           ),
           padding: const EdgeInsets.only(bottom: 8),
           child: Column(
@@ -118,7 +119,7 @@ class IntegrationStatusList extends StatelessWidget {
                     child: ElevatedButton(
                       onPressed: () => _runAction(context, () => controller.uploadConversation(conversation)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.deepPurpleAccent,
+                        backgroundColor: MC.accent,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
@@ -191,7 +192,7 @@ class _IntegrationRow extends StatelessWidget {
           local ? Icons.folder : Icons.cloud_done
         ),
       IntegrationUploadState.uploading => (
-          Colors.deepPurpleAccent,
+          MC.accent,
           '${local ? 'Saving' : 'Uploading'}…$_chunkSuffix',
           local ? Icons.drive_folder_upload : Icons.cloud_upload
         ),
@@ -219,7 +220,7 @@ class _IntegrationRow extends StatelessWidget {
         const spinner = SizedBox(
           width: 16,
           height: 16,
-          child: CircularProgressIndicator(strokeWidth: 1.5, color: Colors.deepPurpleAccent),
+          child: CircularProgressIndicator(strokeWidth: 1.5, color: MC.accent),
         );
         // Show progress and, when there's a real job behind it, let the user abort.
         // Omi Cloud stops between chunks; HeyPocket finishes its current single
@@ -257,7 +258,7 @@ class _IntegrationRow extends StatelessWidget {
         trailing = TextButton(
           onPressed: onUpload,
           child: Text(local ? 'Save' : 'Upload',
-              style: const TextStyle(color: Colors.deepPurpleAccent, fontSize: 13, fontWeight: FontWeight.w600)),
+              style: const TextStyle(color: MC.accent, fontSize: 13, fontWeight: FontWeight.w600)),
         );
         break;
       case IntegrationUploadState.queued:

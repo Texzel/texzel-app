@@ -1,3 +1,4 @@
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -65,7 +66,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1C1C1E),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         title: const Text('Delete short recordings?', style: TextStyle(color: Colors.white)),
         content: Text(
           'This will permanently delete $count short recording${count == 1 ? '' : 's'} and "ghost" records shorter than ${_formatShortDuration(_filterMinDurationSeconds)}. This cannot be undone.',
@@ -124,7 +125,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1C1C1E),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         title: const Text('Discard changes?', style: TextStyle(color: Colors.white)),
         content: const Text(
           'Your changes have not been saved.',
@@ -133,7 +134,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep editing', style: TextStyle(color: Colors.deepPurpleAccent)),
+            child: const Text('Keep editing', style: TextStyle(color: MC.accent)),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -176,7 +177,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                 onPressed: _saveAndPop,
                 child: const Text(
                   'Save',
-                  style: TextStyle(color: Colors.deepPurpleAccent, fontSize: 16, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: MC.accent, fontSize: 16, fontWeight: FontWeight.w600),
                 ),
               ),
           ],
@@ -191,7 +192,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +210,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                           icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
                           underline: const SizedBox(),
                           style: const TextStyle(
-                              color: Colors.deepPurpleAccent, fontSize: 16, fontWeight: FontWeight.w500),
+                              color: MC.accent, fontSize: 16, fontWeight: FontWeight.w500),
                           items: const [
                             DropdownMenuItem(value: 15, child: Text('15 Minutes')),
                             DropdownMenuItem(value: 30, child: Text('30 Minutes')),
@@ -243,12 +244,12 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                           padding: const EdgeInsets.only(top: 12),
                           child: Row(
                             children: [
-                              const Icon(Icons.timer_outlined, color: Colors.deepPurpleAccent, size: 14),
+                              const Icon(Icons.timer_outlined, color: MC.accent, size: 14),
                               const SizedBox(width: 6),
                               Text(
                                 'Next sync at $time',
                                 style: const TextStyle(
-                                    color: Colors.deepPurpleAccent, fontSize: 13, fontWeight: FontWeight.w500),
+                                    color: MC.accent, fontSize: 13, fontWeight: FontWeight.w500),
                               ),
                             ],
                           ),
@@ -265,7 +266,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,7 +284,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                           icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
                           underline: const SizedBox(),
                           style: const TextStyle(
-                              color: Colors.deepPurpleAccent, fontSize: 16, fontWeight: FontWeight.w500),
+                              color: MC.accent, fontSize: 16, fontWeight: FontWeight.w500),
                           items: const [
                             DropdownMenuItem(value: 'm4a', child: Text('M4A (AAC)')),
                             DropdownMenuItem(value: 'wav', child: Text('WAV (PCM)')),
@@ -314,7 +315,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,7 +333,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                           icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
                           underline: const SizedBox(),
                           style: TextStyle(
-                            color: _filterMinDurationSeconds > 0 ? Colors.deepPurpleAccent : Colors.grey.shade500,
+                            color: _filterMinDurationSeconds > 0 ? MC.accent : Colors.grey.shade500,
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
                           ),
@@ -369,7 +370,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.redAccent,
                             side: BorderSide(color: Colors.redAccent.withValues(alpha: 0.5)),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                             padding: const EdgeInsets.symmetric(vertical: 12),
                           ),
                         ),
@@ -385,7 +386,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,7 +404,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                           underline: const SizedBox(),
                           icon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
                           style: const TextStyle(
-                              color: Colors.deepPurpleAccent, fontSize: 16, fontWeight: FontWeight.w500),
+                              color: MC.accent, fontSize: 16, fontWeight: FontWeight.w500),
                           items: const [
                             DropdownMenuItem(value: -1, child: Text('Always Keep')),
                             DropdownMenuItem(value: 3, child: Text('3 Days')),
@@ -429,7 +430,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                                     ),
                                     TextButton(
                                       onPressed: () => Navigator.of(c).pop(true),
-                                      child: const Text('Enable', style: TextStyle(color: Colors.deepPurpleAccent)),
+                                      child: const Text('Enable', style: TextStyle(color: MC.accent)),
                                     ),
                                   ],
                                 ),
@@ -461,7 +462,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -476,7 +477,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                     setState(() => _use24HourTime = value);
                     _markDirty();
                   },
-                  activeThumbColor: Colors.deepPurpleAccent,
+                  activeThumbColor: MC.accent,
                 ),
               ),
 
@@ -489,7 +490,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -506,19 +507,19 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                     setState(() => _showRecordingMode = value);
                     _markDirty();
                   },
-                  activeThumbColor: Colors.deepPurpleAccent,
+                  activeThumbColor: MC.accent,
                 ),
               ),
 
-              // Debug Menu — shows/hides the "Debug Tools" entry in the settings
-              // drawer. Default off, so debug tooling stays out of the way until
+              // Debug Menu — shows/hides the "Debug Tools" entry in More.
+              // Default off, so debug tooling stays out of the way until
               // explicitly enabled here.
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1C1C1E),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -526,8 +527,8 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                       style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
                   subtitle: Text(
                     _showDebugMenu
-                        ? 'The "Debug Tools" entry is shown in Settings.'
-                        : 'Off — the "Debug Tools" entry is hidden from Settings.',
+                        ? 'Debug Tools is shown in More.'
+                        : 'Debug Tools is hidden.',
                     style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
                   ),
                   value: _showDebugMenu,
@@ -535,7 +536,7 @@ class _AppSettingsPageState extends State<AppSettingsPage> {
                     setState(() => _showDebugMenu = value);
                     _markDirty();
                   },
-                  activeThumbColor: Colors.deepPurpleAccent,
+                  activeThumbColor: MC.accent,
                 ),
               ),
               const SizedBox(height: 24),

@@ -1,48 +1,44 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams, XFile;
 import 'package:omi/providers/device_provider.dart';
 import 'package:omi/services/recordings_manager.dart';
 import 'package:omi/backend/preferences.dart';
-import 'package:omi/pages/settings/settings_drawer.dart';
 import 'package:omi/pages/settings/find_devices_page.dart';
-import 'package:omi/pages/settings/device_settings.dart';
 import 'package:omi/pages/recordings/marker_conversation_player_page.dart';
 import 'package:omi/integrations/connector_registry.dart';
 import 'package:omi/pages/recordings/recordings_types.dart';
-import 'package:omi/pages/recordings/recordings_banners.dart';
-import 'package:omi/pages/recordings/sync_process_card.dart';
 import 'package:omi/pages/recordings/batch_card.dart';
 import 'package:omi/pages/recordings/recording_player_page.dart';
 import 'package:omi/pages/recordings/recordings_controller.dart';
 import 'package:omi/pages/recordings/recordings_view_toggles.dart';
-import 'package:omi/pages/settings/offline_audio_settings_page.dart';
 import 'package:omi/widgets/dialog.dart';
-import 'package:omi/widgets/battery_status_indicator.dart';
+import 'package:omi/integrations/texzel/review_client.dart';
+import 'package:omi/integrations/texzel/texzel_access.dart';
+import 'package:omi/pages/shell/recorder_pill.dart';
+import 'package:omi/pages/shell/row_state.dart';
+import 'package:omi/pages/shell/when.dart';
+import 'package:omi/pages/texzel/recording_review_page.dart';
+import 'package:omi/pages/texzel/texzel_ui.dart';
 import 'package:omi/pages/texzel/memo_button.dart';
 import 'package:omi/pages/texzel/memo_not_sent.dart';
 
 // ─── Page ───────────────────────────────────────────────────────────────────
 class RecordingsPage extends StatefulWidget {
-  const RecordingsPage({super.key, this.controller});
+  const RecordingsPage({super.key, this.controller, this.reviewClient});
 
   final RecordingsController? controller;
+
+  /// The server client for the row states. Tests give a fake one. By default it is made from the saved address and token.
+  final ReviewClient? reviewClient;
 
   @override
   State<RecordingsPage> createState() => _RecordingsPageState();
 }
 
 class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProviderStateMixin {
-  // Back press on the root page minimizes the app (moves the task to back)
-  // rather than finishing MainActivity — finishing would tear down the BLE
-  // foreground service and drop its persistent notification.
-  static const _systemChannel = MethodChannel('com.texzel.app/system');
-
   final _prefs = SharedPreferencesUtil();
   late final RecordingsController _controller;
 
@@ -288,7 +284,7 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
     _exitSelection();
     final files = sel.map((r) => XFile(r.file.path)).toList();
     await SharePlus.instance.share(
-      ShareParams(files: files, subject: 'Conversations – $date'),
+      ShareParams(files: files, subject: 'Recordings – $date'),
     );
   }
 
@@ -344,7 +340,7 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                 )
               else
                 IconButton(
-                  icon: FaIcon(FontAwesomeIcons.rotateLeft, color: actionColor(Colors.deepPurpleAccent), size: 18),
+                  icon: FaIcon(FontAwesomeIcons.rotateLeft, color: actionColor(MC.accent), size: 18),
                   tooltip: 'Recover selected',
                   onPressed: hasSel ? () => _recoverSelectedDiscards(controller) : null,
                 ),
@@ -369,10 +365,16 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
     _selBarAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
     _selBarCurve = CurvedAnimation(parent: _selBarAnim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
     _scrollController.addListener(_onScroll);
+    _controller.addListener(_readServerWhenDaysChange);
+    _readServerWhenDaysChange();
+    TexzelAccess.changes.addListener(_serverChanged);
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_readServerWhenDaysChange);
+    TexzelAccess.changes.removeListener(_serverChanged);
+    _server?.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _selBarAnim.dispose();
@@ -406,133 +408,6 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
         ),
       ),
     );
-  }
-
-  Future<void> _forceSyncButtonPressed() async {
-    // Both of these used to return silently, so a tap during a sync did nothing
-    // at all with no explanation — which is what sent people to Debug Tools. Say
-    // it instead. Force Sync's job is to seal the current recording and fetch it,
-    // and it cannot do that while a sync is already reading the card, so waiting
-    // for that one to finish IS the answer rather than a workaround.
-    final blocked = !context.read<DeviceProvider>().isConnected
-        ? 'Omi not connected — Force Sync needs a live connection.'
-        : (_controller.spState != SyncProcessState.idle || _controller.syncServiceBusy)
-            ? 'Sync in progress — Force Sync will be available once it finishes.'
-            : _controller.forceSyncOnCooldown
-                ? 'Force Sync was just run. It will be available again shortly.'
-                : null;
-    if (blocked != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(blocked)));
-      return;
-    }
-
-    final skipConfirm = _prefs.forceSyncSkipConfirm;
-    if (!skipConfirm) {
-      bool doNotShowAgain = false;
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => StatefulBuilder(
-          builder: (ctx, setDialogState) => AlertDialog(
-            backgroundColor: const Color(0xFF1C1C1E),
-            title: const Text(
-              'Force Sync',
-              style: TextStyle(color: Colors.white),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'This will close the current recording segment and immediately sync all available data, including recordings shorter than the usual minimum.',
-                  style: TextStyle(color: Colors.white70, fontSize: 14),
-                ),
-                const SizedBox(height: 16),
-                GestureDetector(
-                  onTap: () => setDialogState(() => doNotShowAgain = !doNotShowAgain),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: Checkbox(
-                          value: doNotShowAgain,
-                          onChanged: (v) => setDialogState(() => doNotShowAgain = v ?? false),
-                          activeColor: Colors.deepPurpleAccent,
-                          side: const BorderSide(color: Colors.grey),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'Don\'t show again',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(color: Colors.grey),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text(
-                  'Yes',
-                  style: TextStyle(color: Colors.deepPurpleAccent),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-      if (confirm != true) return;
-      if (doNotShowAgain) _prefs.forceSyncSkipConfirm = true;
-    }
-
-    unawaited(_controller.startForcePipeline());
-  }
-
-  Future<void> _showCancelModal() async {
-    final state = _controller.spState;
-    if (state == SyncProcessState.syncing) {
-      // Mid-download: let the user keep the segments already pulled to the phone
-      // (continue into processing) or stop everything. Dismissing keeps syncing.
-      final choice = await showDialog<String>(
-        context: context,
-        builder: (c) => getDialog(
-          c,
-          () => Navigator.of(c).pop('stop'),
-          () => Navigator.of(c).pop('process'),
-          'Stop syncing?',
-          'Process the segments already downloaded to this phone, or stop and leave them for the next sync?',
-          cancelText: 'Stop everything',
-          confirmText: 'Process downloaded',
-        ),
-      );
-      if (choice == 'process') {
-        _controller.cancelPipeline(processDownloaded: true);
-      } else if (choice == 'stop') {
-        _controller.cancelPipeline(processDownloaded: false);
-      }
-    } else if (state == SyncProcessState.processing) {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (c) => getDialog(
-          c,
-          () => Navigator.of(c).pop(false),
-          () => Navigator.of(c).pop(true),
-          'Stop processing?',
-          'Processing will stop. Downloaded segments are kept and finish on the next sync.',
-          confirmText: 'Stop',
-        ),
-      );
-      if (confirm == true) _controller.cancelPipeline(processDownloaded: false);
-    }
   }
 
   void _uploadAllDay(List<Conversation> filtered) {
@@ -622,7 +497,7 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
         children: [
           SizedBox(
             width: 24,
-            child: selected ? const Icon(Icons.check, size: 16, color: Colors.deepPurpleAccent) : null,
+            child: selected ? const Icon(Icons.check, size: 16, color: MC.accent) : null,
           ),
           Text(
             label,
@@ -680,8 +555,8 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
     if (_prefs.filterMinDurationSeconds > 0) {
       final (String badge, Color tint) = switch (_filterMode) {
         RecordingFilterMode.visible => ('M', Colors.grey.shade500),
-        RecordingFilterMode.hidden => ('H', Colors.deepPurpleAccent),
-        RecordingFilterMode.all => ('A', Colors.deepPurpleAccent),
+        RecordingFilterMode.hidden => ('H', MC.accent),
+        RecordingFilterMode.all => ('A', MC.accent),
       };
       final funnel = Padding(
         padding: tapPad,
@@ -739,7 +614,7 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
         () => Navigator.of(c).pop(false),
         () => Navigator.of(c).pop(true),
         'Delete Conversation',
-        'This will permanently delete this conversation. This cannot be undone.',
+        'This will permanently delete this recording. This cannot be undone.',
         confirmText: 'Delete',
       ),
     );
@@ -748,13 +623,13 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
       await _controller.deleteConversation(conversation);
       if (mounted) {
         messenger.showSnackBar(
-          SnackBar(content: Text('Deleted conversation from ${conversation.timeRangeLabel}')),
+          SnackBar(content: Text('Deleted recording from ${conversation.timeRangeLabel}')),
         );
       }
     } catch (e) {
       if (mounted) {
         messenger.showSnackBar(
-          SnackBar(content: Text('Error deleting conversation: $e')),
+          SnackBar(content: Text('Error deleting recording: $e')),
         );
       }
     }
@@ -794,7 +669,7 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
     if (conversations.isEmpty) return;
     final files = conversations.map((r) => XFile(r.file.path)).toList();
     await SharePlus.instance.share(
-      ShareParams(files: files, subject: 'Conversations – ${batch.dateString}'),
+      ShareParams(files: files, subject: 'Recordings – ${batch.dateString}'),
     );
   }
 
@@ -815,6 +690,88 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
       ),
     );
     await _controller.reloadBatchesSilently();
+  }
+
+  ServerIndex? _server;
+  String _serverDays = '';
+
+  void _serverChanged() {
+    _serverDays = '';
+    _readServerWhenDaysChange();
+    if (mounted) setState(() {});
+  }
+
+  /// Reads the server again only when the list shows other days than the last read.
+  void _readServerWhenDaysChange() {
+    final key = _daysToRead().map((d) => d.toIso8601String()).join(',');
+    if (key == _serverDays) return;
+    _serverDays = key;
+    _readServer();
+  }
+
+  /// The days the list shows. A phone with no recordings of its own (only memos, or a new phone) reads today and the 6 days before it.
+  Set<DateTime> _daysToRead() {
+    final days = <DateTime>{
+      for (final b in _controller.batches.take(14)) DateTime(b.date.year, b.date.month, b.date.day),
+    };
+    if (days.isNotEmpty || !TexzelAccess.isSetUp(_prefs)) return days;
+    final today = DateTime.now();
+    return {for (var i = 0; i < 7; i++) DateTime(today.year, today.month, today.day - i)};
+  }
+
+  /// Reads the server's recordings for the days the list shows. It runs again on open and on refresh. The short saved list
+  /// (see [OfflineList]) stands in when the server cannot be reached.
+  Future<void> _readServer() async {
+    if (!TexzelAccess.isSetUp(_prefs)) {
+      _server?.dispose();
+      _server = null;
+      return;
+    }
+    final days = _daysToRead();
+    final index = _server ??= ServerIndex(widget.reviewClient ?? ReviewClient(TexzelAccess.api(_prefs)))..addListener(() => mounted ? setState(() {}) : null);
+    await index.load(days);
+  }
+
+  /// True when the server (or the saved list, while it cannot be reached) gave rows the phone does not have, so the page is not empty.
+  bool _serverHasRows(RecordingsController controller) {
+    final index = _server;
+    if (index == null || (!index.loaded && index.saved == null)) return false;
+    if (index.saved != null) return true;
+    return index.serverOnly(phoneServerIds(controller.batches.expand((b) => b.finalizedRecordings))).isNotEmpty;
+  }
+
+  /// Recordings only the server has (another phone, a memo, a folder import). One row each, by the exact id.
+  Widget _buildServerOnly(RecordingsController controller) {
+    final index = _server;
+    final saved = index?.saved;
+    if (index == null || (!index.loaded && saved == null)) return const SizedBox.shrink();
+    final ids = phoneServerIds(controller.batches.expand((b) => b.finalizedRecordings));
+    final rows = index.serverOnly(ids);
+    if (rows.isEmpty && saved == null) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (saved != null) OfflineLine(savedAt: saved.savedAt, now: DateTime.now()),
+      if (rows.isNotEmpty) SectionHeader('On the server', count: rows.length),
+      for (final r in rows)
+        Builder(builder: (context) {
+          final info = rowInfoOf(server: r);
+          return RecordingRow(
+            key: ValueKey('server-only-${r.id}'),
+            time: MC.clock(r.startedAt),
+            title: r.rowTitle,
+            facts: [
+              Text(MC.length(r.durationMs), style: MC.meta),
+              // These rows stand under no day card, so a row from an earlier day says its day.
+              if (dayWord(r.startedAt, DateTime.now()) != 'Today') Text(dayWord(r.startedAt, DateTime.now()), style: MC.meta),
+              MChip(info.label, kind: info.kind),
+            ],
+            detail: info.detail.isEmpty ? null : info.detail,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => RecordingReviewPage(id: r.id, client: widget.reviewClient ?? ReviewClient(TexzelAccess.api(_prefs)))),
+            ),
+          );
+        }),
+      const SizedBox(height: 12),
+    ]);
   }
 
   Future<void> _openConversation(Conversation conv) async {
@@ -879,7 +836,7 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Unknown date  ·  ${conv.durationLabel}',
+                              'Unknown date  ·  ${MC.length(conv.duration.inMilliseconds)}',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 14,
@@ -930,146 +887,9 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
             });
           }
           return Scaffold(
-            backgroundColor: const Color(0xFF0D0D0D),
-            appBar: AppBar(
-              backgroundColor: const Color(0xFF0D0D0D),
-              elevation: 0,
-              centerTitle: false,
-              leadingWidth: 72,
-              leading: !deviceProvider.isConnected
-                  ? Container(
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.only(left: 8.0),
-                      child: deviceProvider.isConnecting
-                          ? const Padding(
-                              padding: EdgeInsets.only(left: 8.0),
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            )
-                          : Padding(
-                              padding: const EdgeInsets.only(left: 8.0),
-                              child: IconButton(
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                                icon: FaIcon(
-                                  FontAwesomeIcons.bluetooth,
-                                  color: deviceProvider.isBluetoothEnabled ? Colors.grey : Colors.red,
-                                  size: 20,
-                                ),
-                                tooltip: 'Find devices',
-                                onPressed: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (c) => const FindDevicesPage(),
-                                  ),
-                                ),
-                              ),
-                            ),
-                    )
-                  : BatteryStatusIndicator(
-                      batteryLevel: deviceProvider.batteryLevel,
-                      isCharging: deviceProvider.isCharging,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (c) => const DeviceSettings(),
-                        ),
-                      ),
-                    ),
-              actions: [
-                const TexzelAppBarActions(),
-                // Session/Ambient mode indicator — icon only. Taps open the
-                // audio settings page where the mode (and its per-mode fields)
-                // are edited; the icon refreshes on return.
-                IconButton(
-                  icon: FaIcon(
-                    // User control for Session; listening to surrounding sound for Ambient.
-                    _prefs.manualMode ? FontAwesomeIcons.handPointer : FontAwesomeIcons.earListen,
-                    color: _prefs.manualMode ? Colors.grey.shade300 : Colors.deepPurpleAccent,
-                    size: 20,
-                  ),
-                  // IconButton uses this tooltip as its accessibility label too.
-                  tooltip: _prefs.manualMode ? 'Session mode' : 'Ambient mode',
-                  onPressed: () => Navigator.of(context)
-                      .push(
-                    MaterialPageRoute(
-                      builder: (_) => const OfflineAudioSettingsPage(),
-                    ),
-                  )
-                      .then((_) {
-                    if (mounted) setState(() {});
-                  }),
-                ),
-                // Markers-only toggle moved out of the app bar to the Conversations
-                // header, beside the ghost + filter list controls (see
-                // [_buildListControls]).
-                // Mute toggle — auto mode only (mute is unavailable in manual mode).
-                // Red mic-off when muted; disabled until connected.
-                if (!_prefs.manualMode)
-                  IconButton(
-                    icon: FaIcon(
-                      deviceProvider.isMuted ? FontAwesomeIcons.microphoneSlash : FontAwesomeIcons.microphone,
-                      color: deviceProvider.isMuted
-                          ? Colors.red
-                          : (deviceProvider.isConnected ? Colors.white : Colors.grey.shade700),
-                      size: 20,
-                    ),
-                    onPressed: deviceProvider.isConnected
-                        ? () async {
-                            final messenger = ScaffoldMessenger.of(context);
-                            final result = await deviceProvider.setMuted(!deviceProvider.isMuted);
-                            if (!mounted) return;
-                            // The mute action is unchanged; this only surfaces why
-                            // nothing happened so the user isn't left guessing.
-                            final message = switch (result) {
-                              MuteResult.applied => null,
-                              MuteResult.priorityRecording => "Can't mute during a Priority Recording",
-                              MuteResult.manualMode => "Mute isn't available in Session mode",
-                              MuteResult.unreachable => "Couldn't reach Omi — try muting again",
-                            };
-                            // Clear any prior mute message first so a successful
-                            // retry doesn't leave a stale error on screen.
-                            messenger.hideCurrentSnackBar();
-                            if (message != null) {
-                              messenger.showSnackBar(SnackBar(content: Text(message)));
-                            }
-                          }
-                        : null,
-                    tooltip: deviceProvider.isMuted ? 'Unmute Omi' : 'Mute Omi',
-                  ),
-                IconButton(
-                  icon: FaIcon(
-                    FontAwesomeIcons.boltLightning,
-                    color: (deviceProvider.isConnected &&
-                            controller.spState == SyncProcessState.idle &&
-                            !controller.forceSyncOnCooldown)
-                        ? Colors.white
-                        : Colors.grey.shade700,
-                    size: 20,
-                  ),
-                  // Always tappable: the colour above still greys out to show it
-                  // is unavailable, but a disabled IconButton swallows the tap
-                  // entirely, so the handler's explanation never reaches anyone —
-                  // which is what left "nothing happens" as the whole experience.
-                  // _forceSyncButtonPressed says why for every case.
-                  onPressed: _forceSyncButtonPressed,
-                  tooltip: 'Force sync',
-                ),
-                IconButton(
-                  icon: const FaIcon(
-                    FontAwesomeIcons.gear,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                  onPressed: () => SettingsDrawer.show(context, controller),
-                  tooltip: 'Settings',
-                ),
-              ],
-            ),
+            backgroundColor: MC.main,
+            appBar: tabAppBar(context),
+            floatingActionButton: const MemoFab(),
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1091,7 +911,7 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                           // filter label plus the markers + ghost toggles.
                           const Expanded(
                             child: Text(
-                              'Conversations',
+                              'Recordings',
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: Colors.white,
@@ -1108,142 +928,8 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                           ..._buildListControls(),
                         ],
                       ),
-                      // "Last synced …" sits directly under the header; renders
-                      // nothing before the first-ever sync. Uses the completion
-                      // timestamp (success/partial), not the status timestamp, so a
-                      // skipped cycle (device out of range / BT off) never resets
-                      // the clock — only a sync that actually moved data does.
-                      LastSyncedLabel(lastSyncCompletedMs: _prefs.lastSyncCompletedMs),
                     ],
                   ),
-                ),
-                StorageWarningBanner(
-                  percentage: deviceProvider.storageFullPercentage,
-                ),
-                VadFallbackBanner(active: _prefs.lastVadFallbackActive),
-                // Only ever raised for an Omi this app has not configured — a
-                // replacement, or one whose settings were reset. Review opens
-                // Recording Settings, the same page the manual-mode tag opens.
-                RecordingModeMismatchBanner(
-                  active: deviceProvider.recordingModeMismatch,
-                  manual: _prefs.manualMode,
-                  onReview: () {
-                    deviceProvider.dismissRecordingModeMismatch();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const OfflineAudioSettingsPage(),
-                      ),
-                    );
-                  },
-                  onDismiss: deviceProvider.dismissRecordingModeMismatch,
-                ),
-                MutedBanner(
-                  isMuted: deviceProvider.isMuted,
-                  since: deviceProvider.muteSince,
-                ),
-                PriorityRecordingBanner(
-                  active: deviceProvider.isPriorityRecording,
-                  since: deviceProvider.recordingSince,
-                ),
-                SyncProcessCard(
-                  data: SyncCardData(
-                    state: controller.spState,
-                    isForcePipeline: controller.isForcePipeline,
-                    syncedCount: controller.syncedCount,
-                    totalCount: controller.totalCount,
-                    syncSpeed: controller.syncSpeed,
-                    minutesRemaining: controller.minutesRemaining,
-                    totalMinutes: controller.totalMinutes,
-                    processingProgress: controller.processingProgress,
-                    isTranscoding: controller.isTranscoding,
-                    audioSaveFormat: _prefs.audioSaveFormat,
-                    lastActiveStage: controller.lastActiveStage,
-                  ),
-                  onCancelTap: () => unawaited(_showCancelModal()),
-                  onDismissTap: () => controller.dismissSuccess(),
-                  onActionTap: () {
-                    // Same guard as pull-to-refresh: spState idle does not mean
-                    // the card is free, because a background sync leaves it idle.
-                    if (controller.syncServiceBusy) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Sync already in progress')),
-                      );
-                      return;
-                    }
-                    if (controller.spState == SyncProcessState.idle) {
-                      controller.startPipeline();
-                    } else if (controller.spState == SyncProcessState.resume) {
-                      controller.resumePipeline();
-                    } else if (controller.spState == SyncProcessState.error) {
-                      controller.retryFromError();
-                    }
-                  },
-                ),
-                AccumulatingBanner(
-                  spState: controller.spState,
-                  toProcessMinutes: controller.toProcessMinutes,
-                  draftMinutes: controller.draftMinutes,
-                  unprocessedBinCount: controller.unprocessedBinCount,
-                  draftEndTime: controller.draftEndTime,
-                  onTap: () {
-                    if (controller.spState == SyncProcessState.syncing ||
-                        controller.spState == SyncProcessState.processing ||
-                        controller.spState == SyncProcessState.stopping) {
-                      return;
-                    }
-
-                    // Raw bins waiting to be decoded → just process them; the
-                    // normal pass respects pause limits and folds them into the
-                    // draft. No need to confirm — nothing gets cut.
-                    const double minShown = 1.0 / 60.0;
-                    if (controller.toProcessMinutes >= minShown) {
-                      controller.startProcessingWithoutSync();
-                      return;
-                    }
-
-                    // No bins left, only an open draft: force-finalizing cuts the
-                    // conversation at its current end. Show the estimated end time
-                    // when we have one; otherwise just confirm finalizing early.
-                    final end = controller.draftEndTime;
-                    final endLabel = end != null
-                        ? DateFormat(SharedPreferencesUtil().use24HourTime ? 'HH:mm' : 'h:mm a').format(end)
-                        : null;
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                        backgroundColor: const Color(0xFF1C1C1E),
-                        title: const Text(
-                          'Finalize Recording',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                        content: Text(
-                          endLabel != null
-                              ? 'This recording will be finalized with an end time of ~$endLabel.'
-                              : 'This finalizes the in-progress recording early.',
-                          style: const TextStyle(color: Colors.white70, fontSize: 14),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.of(ctx).pop(),
-                            child: const Text(
-                              'Cancel',
-                              style: TextStyle(color: Colors.grey),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () {
-                              Navigator.of(ctx).pop();
-                              controller.startForceProcessingWithoutSync();
-                            },
-                            child: const Text(
-                              'Confirm',
-                              style: TextStyle(color: Colors.deepPurpleAccent),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
                 ),
                 Expanded(
                   child: Stack(
@@ -1252,7 +938,7 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                       controller.isLoading
                           ? const Center(
                               child: CircularProgressIndicator(
-                                color: Colors.deepPurpleAccent,
+                                color: MC.accent,
                               ),
                             )
                           : Builder(
@@ -1297,8 +983,9 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                                     ? visibleBatches.where((b) => b.dateString == _selDate).toList()
                                     : visibleBatches;
                                 return RefreshIndicator(
-                                  color: Colors.deepPurpleAccent,
+                                  color: MC.accent,
                                   onRefresh: () {
+                                    _readServer();
                                     // syncServiceBusy as well as spState: a
                                     // background sync this controller never
                                     // started leaves spState idle, and pulling
@@ -1316,7 +1003,7 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                                     }
                                     return controller.startPipeline();
                                   },
-                                  child: visibleBatches.isEmpty
+                                  child: visibleBatches.isEmpty && !_serverHasRows(controller)
                                       ? ListView(
                                           physics: const AlwaysScrollableScrollPhysics(),
                                           children: [
@@ -1324,51 +1011,36 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                                             Center(
                                               child: Column(
                                                 children: [
-                                                  Text(
-                                                    _showMarkersOnly
-                                                        ? 'No marked recordings yet.\nPress the button on your Omi to tag a moment.'
-                                                        : 'No conversations found.\nSwipe down to sync device.',
-                                                    textAlign: TextAlign.center,
-                                                    style: const TextStyle(
-                                                      color: Colors.grey,
-                                                      fontSize: 16,
+                                                  if (_showMarkersOnly)
+                                                    const Text(
+                                                      'No marked recordings yet.\nPress the button on your Omi to tag a moment.',
+                                                      textAlign: TextAlign.center,
+                                                      style: TextStyle(color: Colors.grey, fontSize: 16),
+                                                    )
+                                                  else ...[
+                                                    const Text('No recordings yet.', textAlign: TextAlign.center, style: MC.title),
+                                                    const SizedBox(height: 4),
+                                                    Text(
+                                                      deviceProvider.isConnected
+                                                          ? 'Pull down to get new recordings from the recorder.'
+                                                          : 'Connect a recorder to get its recordings.',
+                                                      textAlign: TextAlign.center,
+                                                      style: MC.meta,
                                                     ),
-                                                  ),
+                                                  ],
                                                   if (deviceProvider.isConnected) ...[
-                                                    const SizedBox(height: 32),
-                                                    ElevatedButton.icon(
-                                                      onPressed: controller.spState == SyncProcessState.idle
-                                                          ? controller.startPipeline
-                                                          : null,
-                                                      icon: const FaIcon(
-                                                        FontAwesomeIcons.rotate,
-                                                        size: 16,
-                                                      ),
-                                                      label: const Text(
-                                                        'Sync and Process',
-                                                      ),
-                                                      style: ElevatedButton.styleFrom(
-                                                        backgroundColor: Colors.deepPurpleAccent,
-                                                        foregroundColor: Colors.white,
-                                                      ),
+                                                    const SizedBox(height: 24),
+                                                    MButton(
+                                                      'Get new recordings',
+                                                      height: 48,
+                                                      onPressed: controller.spState == SyncProcessState.idle ? controller.startPipeline : null,
                                                     ),
                                                   ] else ...[
-                                                    const SizedBox(height: 32),
-                                                    ElevatedButton(
-                                                      onPressed: () => Navigator.of(
-                                                        context,
-                                                      ).push(
-                                                        MaterialPageRoute(
-                                                          builder: (c) => const FindDevicesPage(),
-                                                        ),
-                                                      ),
-                                                      style: ElevatedButton.styleFrom(
-                                                        backgroundColor: Colors.deepPurpleAccent,
-                                                        foregroundColor: Colors.white,
-                                                      ),
-                                                      child: const Text(
-                                                        'Connect Omi',
-                                                      ),
+                                                    const SizedBox(height: 24),
+                                                    MButton(
+                                                      'Connect a recorder',
+                                                      height: 48,
+                                                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (c) => const FindDevicesPage())),
                                                     ),
                                                   ],
                                                 ],
@@ -1385,14 +1057,15 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                                           // shown, else the bottom-most status
                                           // card's margin — so it persists while
                                           // scrolling instead of scrolling away.
-                                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                          padding: const EdgeInsets.only(bottom: 96),
                                           // Unorganized section hides in selection mode.
                                           itemCount: renderBatches.length + (_inSelectionMode ? 0 : 1),
                                           itemBuilder: (context, index) {
                                             if (!_inSelectionMode && index == 0) {
-                                              return _buildUnorganizedSection(
-                                                unknownRecordings,
-                                              );
+                                              return Column(children: [
+                                                _buildServerOnly(controller),
+                                                _buildUnorganizedSection(unknownRecordings),
+                                              ]);
                                             }
                                             final batch = renderBatches[_inSelectionMode ? index : index - 1];
                                             final anyIntegrationEnabled = ConnectorRegistry.hasAnyConfigured(_prefs);
@@ -1407,6 +1080,16 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                                               uploadStatus: controller.uploadStatus,
                                               uploadCount: controller.actionableIntegrationCount,
                                               isUploading: controller.uploadingFiles.contains,
+                                              titleFor: (c) {
+                                                final t = _server?.byId(TexzelAccess.serverIdOf(c.uploadKey))?.title ?? '';
+                                                return t.isEmpty ? null : t;
+                                              },
+                                              stateChip: TexzelAccess.isSetUp(_prefs)
+                                                  ? (c) => RowStateChip(conversation: c, controller: controller, server: _server, chipOnly: true)
+                                                  : null,
+                                              stateAction: TexzelAccess.isSetUp(_prefs)
+                                                  ? (c) => RowStateAction.of(c, controller, _server)
+                                                  : null,
                                               onConversationTap: _openConversation,
                                               onMarkerTap: _openMarkerConversation,
                                               onExportAll: (conversations) => _exportAll(batch, conversations),
@@ -1437,7 +1120,7 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
                       if (!_inSelectionMode)
                         Positioned(
                           right: 16,
-                          bottom: 16,
+                          bottom: 88,
                           child: _buildBackToTop(),
                         ),
                     ],
@@ -1462,18 +1145,12 @@ class _RecordingsPageState extends State<RecordingsPage> with SingleTickerProvid
         },
       ),
     );
+    // Back exits selection mode first. Outside it the back press is the shell's: up inside the tab, then to Home,
+    // then the app moves to the back (see AppShell), so the Bluetooth foreground service and its notification stay.
     return PopScope(
-      canPop: false,
+      canPop: !_inSelectionMode,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        // Back exits selection mode first, before falling through to minimize.
-        if (_inSelectionMode) {
-          _exitSelection();
-          return;
-        }
-        // Root page: minimize instead of closing so the BLE foreground service
-        // (and its notification) survives. iOS forbids self-backgrounding.
-        if (Platform.isAndroid) _systemChannel.invokeMethod('moveTaskToBack');
+        if (!didPop && _inSelectionMode) _exitSelection();
       },
       child: body,
     );
